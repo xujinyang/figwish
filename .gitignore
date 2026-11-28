@@ -1,0 +1,6 @@
+node_modules/
+out/
+**/out/
+*.preview.html
+.DS_Store
+*.private*

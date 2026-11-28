@@ -1,0 +1,47 @@
+{
+  "$schema": "figwish/intent-v0",
+  "brief": "VLM 不在文本里写出推理链，而是在隐空间里迭代若干步潜在思考 token，再解码答案；训练时用显式 CoT 蒸馏监督隐状态。",
+  "skeleton": "train-infer",
+  "figure": { "width": "double", "direction": "right" },
+  "groups": [
+    { "id": "perception", "label": "Perception", "tone": "blue", "direction": "down" },
+    { "id": "reasoner", "label": "Latent reasoning (K steps)", "tone": "purple" },
+    { "id": "loop", "label": "step k", "parent": "reasoner", "style": "dashed" },
+    { "id": "decode", "label": "Answer decoding", "tone": "green" },
+    { "id": "teacher", "label": "Training only: CoT teacher", "tone": "gray", "style": "dashed", "direction": "down" }
+  ],
+  "nodes": [
+    { "id": "image", "label": "Image", "kind": "input", "group": "perception" },
+    { "id": "question", "label": "Question", "kind": "input", "group": "perception" },
+    { "id": "vit", "label": "Vision Encoder", "sub": "ViT", "state": "frozen", "group": "perception" },
+    { "id": "proj", "label": "Projector", "state": "trainable", "group": "perception" },
+    { "id": "vtok", "label": "visual tokens", "kind": "tensor", "tokens": 4, "group": "perception" },
+
+    { "id": "llm", "label": "LLM Backbone", "sub": "shared weights", "state": "shared", "group": "loop" },
+    { "id": "latent", "label": "latent thought hₖ", "kind": "tensor", "tokens": 3, "tone": "purple", "group": "loop" },
+    { "id": "gate", "kind": "op", "op": "+", "group": "loop" },
+
+    { "id": "head", "label": "LM Head", "state": "trainable", "group": "decode" },
+    { "id": "answer", "label": "Answer", "kind": "output", "group": "decode" },
+
+    { "id": "cot", "label": "Explicit CoT", "sub": "text rationale", "kind": "data", "group": "teacher" },
+    { "id": "tllm", "label": "Teacher LLM", "state": "frozen", "group": "teacher" },
+    { "id": "distill", "label": "Distillation loss", "kind": "loss", "group": "teacher" }
+  ],
+  "edges": [
+    { "from": "image", "to": "vit" },
+    { "from": "vit", "to": "proj" },
+    { "from": "proj", "to": "vtok" },
+    { "from": "vtok", "to": "llm" },
+    { "from": "question", "to": "llm" },
+    { "from": "llm", "to": "latent" },
+    { "from": "latent", "to": "gate" },
+    { "from": "gate", "to": "llm", "kind": "skip", "label": "k+1" },
+    { "from": "latent", "to": "head", "label": "K steps" },
+    { "from": "head", "to": "answer" },
+    { "from": "cot", "to": "tllm" },
+    { "from": "tllm", "to": "distill" },
+    { "from": "latent", "to": "distill", "kind": "aux" },
+    { "from": "distill", "to": "proj", "kind": "grad" }
+  ]
+}

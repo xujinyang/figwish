@@ -1,0 +1,40 @@
+{
+  "name": "figwish",
+  "version": "0.1.0",
+  "description": "许愿出图：让任何 AI Agent 只写意图、不写坐标，就能产出论文级可编辑矢量科研框架图。Intent in, publication-grade vector figure out.",
+  "type": "module",
+  "bin": {
+    "figwish": "bin/figwish.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "skills",
+    "examples",
+    "schema",
+    "AGENTS.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node test/run.mjs",
+    "examples": "node bin/figwish.mjs render examples/clip.json -o out/clip --png --pdf && node bin/figwish.mjs render examples/vlm-latent-reasoning.json -o out/vlm --png --pdf"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "scientific-figure",
+    "diagram",
+    "svg",
+    "agent-skill",
+    "mcp",
+    "paper",
+    "科研绘图",
+    "论文配图"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "elkjs": "^0.12.2"
+  }
+}

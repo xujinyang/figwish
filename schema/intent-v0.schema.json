@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/xujinyang/figwish/schema/intent-v0.schema.json",
+  "title": "figwish intent IR v0",
+  "description": "What a scientific framework figure means. No coordinates, sizes or hex colors: figwish computes layout, routing and styling.",
+  "type": "object",
+  "required": ["nodes"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "brief": { "type": "string", "description": "The one sentence a reader must take away. Write it first." },
+    "skeleton": { "enum": ["pipeline", "two-branch", "encoder-decoder", "teacher-student", "fusion", "train-infer", "loop", "other"] },
+    "figure": {
+      "type": "object",
+      "properties": {
+        "width": { "oneOf": [{ "enum": ["single", "double", "slide"] }, { "type": "number", "description": "target width in CSS px (96 dpi)" }], "default": "double" },
+        "direction": { "enum": ["right", "down"], "default": "right" },
+        "title": { "type": "string" },
+        "lang": { "type": "string", "default": "en" }
+      },
+      "additionalProperties": false
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$" },
+          "label": { "type": "string" },
+          "tone": { "enum": ["blue", "orange", "green", "purple", "teal", "red", "gray"] },
+          "parent": { "type": "string", "description": "id of the enclosing group" },
+          "direction": { "enum": ["right", "down"], "description": "flow direction inside this group" },
+          "style": { "enum": ["panel", "dashed", "plain"], "default": "panel" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$" },
+          "label": { "type": "string", "description": "short; use \\n for a second line" },
+          "sub": { "type": "string", "description": "secondary grey line, e.g. backbone name or shape" },
+          "kind": { "enum": ["module", "input", "output", "tensor", "op", "loss", "data", "note"], "default": "module" },
+          "group": { "type": "string" },
+          "state": { "enum": ["frozen", "trainable", "shared"] },
+          "tone": { "enum": ["blue", "orange", "green", "purple", "teal", "red", "gray"] },
+          "op": { "type": "string", "maxLength": 2, "description": "symbol for kind=op, e.g. + × ⊙ C σ" },
+          "tokens": { "type": "integer", "minimum": 1, "maximum": 8, "description": "token squares for kind=tensor" },
+          "emphasis": { "type": "boolean", "description": "the paper's key contribution; use on 1–2 nodes at most" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from", "to"],
+        "properties": {
+          "from": { "type": "string" },
+          "to": { "type": "string" },
+          "kind": { "enum": ["flow", "skip", "aux", "shared", "grad", "cond"], "default": "flow" },
+          "label": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,157 @@
+// Render positioned geometry to a single, self-contained, editable SVG.
+// Every mark carries data-fw-* attributes so the checker (and later the PPTX/draw.io exporters)
+// can recover semantics from the drawing itself.
+import { FONT, TONES, INK, SPACE, EDGE_STYLES } from './theme.mjs';
+
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const f = (v) => +(+v).toFixed(2);
+const lines = (s) => (s ? String(s).split('\n') : []);
+
+function roundedPath(P, r = 4) {
+  if (P.length < 2) return '';
+  let d = `M${f(P[0][0])},${f(P[0][1])}`;
+  for (let i = 1; i < P.length - 1; i++) {
+    const [ax, ay] = P[i - 1], [bx, by] = P[i], [cx, cy] = P[i + 1];
+    const la = Math.hypot(bx - ax, by - ay), lb = Math.hypot(cx - bx, cy - by);
+    const rr = Math.min(r, la / 2, lb / 2);
+    if (rr < 0.5) { d += ` L${f(bx)},${f(by)}`; continue; }
+    const p1 = [bx - ((bx - ax) / la) * rr, by - ((by - ay) / la) * rr];
+    const p2 = [bx + ((cx - bx) / lb) * rr, by + ((cy - by) / lb) * rr];
+    d += ` L${f(p1[0])},${f(p1[1])} Q${f(bx)},${f(by)} ${f(p2[0])},${f(p2[1])}`;
+  }
+  const L = P[P.length - 1];
+  return d + ` L${f(L[0])},${f(L[1])}`;
+}
+
+function textBlock(cx, top, rows, owner) {
+  // rows: [{ text, size, weight, fill, style }]
+  let y = top, out = '';
+  for (const r of rows) {
+    const h = r.size * FONT.lineHeight;
+    out += `<text data-fw-text="${owner}" x="${f(cx)}" y="${f(y + h / 2)}" font-size="${r.size}" font-weight="${r.weight}" fill="${r.fill}"${r.style ? ` font-style="${r.style}"` : ''} text-anchor="middle" dominant-baseline="central">${esc(r.text)}</text>`;
+    y += h;
+  }
+  return out;
+}
+
+function rowsFor(n, ink) {
+  const rows = lines(n.label).map((t) => ({ text: t, size: n.kind === 'note' ? FONT.sub : FONT.label, weight: n.kind === 'module' || n.kind === 'loss' ? 600 : 500, fill: ink, style: n.kind === 'note' ? 'italic' : null }));
+  const sub = lines(n.sub).map((t) => ({ text: t, size: FONT.sub, weight: 400, fill: INK.muted }));
+  return [rows, sub];
+}
+
+function snowflake(x, y, c) {
+  let d = '';
+  for (let k = 0; k < 3; k++) {
+    const a = (k * Math.PI) / 3, dx = Math.cos(a) * 4, dy = Math.sin(a) * 4;
+    d += `M${f(x - dx)},${f(y - dy)} L${f(x + dx)},${f(y + dy)} `;
+  }
+  return `<path data-fw-badge="frozen" d="${d}" stroke="${c}" stroke-width="1" stroke-linecap="round" fill="none"/>`;
+}
+function flame(x, y, c) {
+  const d = `M${f(x)},${f(y - 4.8)} C${f(x + 3.6)},${f(y - 1.6)} ${f(x + 3.4)},${f(y + 4.6)} ${f(x)},${f(y + 4.6)} C${f(x - 3.4)},${f(y + 4.6)} ${f(x - 3.4)},${f(y + 0.6)} ${f(x - 1.2)},${f(y - 1.2)} C${f(x - 0.9)},${f(y + 0.8)} ${f(x + 0.4)},${f(y + 1)} ${f(x + 0.3)},${f(y - 1.2)} C${f(x + 0.2)},${f(y - 2.6)} ${f(x - 0.3)},${f(y - 3.6)} ${f(x)},${f(y - 4.8)} Z`;
+  return `<path data-fw-badge="trainable" d="${d}" fill="${c}"/>`;
+}
+function linkGlyph(x, y, c) {
+  return `<g data-fw-badge="shared" fill="none" stroke="${c}" stroke-width="1"><rect x="${f(x - 4.5)}" y="${f(y - 2)}" width="5" height="4" rx="2"/><rect x="${f(x - 0.5)}" y="${f(y - 2)}" width="5" height="4" rx="2"/></g>`;
+}
+
+function renderNode(n) {
+  const T = TONES[n.tone] || TONES.gray;
+  const { x, y, w, h } = n;
+  const cx = x + w / 2;
+  const [rows, sub] = rowsFor(n, n.kind === 'loss' ? TONES.red.ink : INK.text);
+  const all = [...rows, ...sub];
+  const textH = all.reduce((a, r) => a + r.size * FONT.lineHeight, 0) + (sub.length ? 2 : 0);
+  let shape = '', text = '', badge = '';
+  const box = (attrs) => `<rect data-fw-box="" x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" ${attrs}/>`;
+  switch (n.kind) {
+    case 'op': {
+      shape = `<circle data-fw-box="" cx="${f(cx)}" cy="${f(y + h / 2)}" r="${f(SPACE.opR)}" fill="${INK.white}" stroke="${INK.line}" stroke-width="1"/>`;
+      text = `<text data-fw-text="node:${n.id}" x="${f(cx)}" y="${f(y + h / 2 + 0.5)}" font-size="11" font-weight="500" fill="${INK.text}" text-anchor="middle" dominant-baseline="central">${esc(n.op)}</text>`;
+      break;
+    }
+    case 'tensor': {
+      const tw = n.tokens * SPACE.token + (n.tokens - 1) * SPACE.tokenGap;
+      let sx = cx - tw / 2;
+      shape = `<rect data-fw-box="" x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="none" stroke="none"/>`;
+      for (let i = 0; i < n.tokens; i++) {
+        shape += `<rect x="${f(sx)}" y="${f(y + 2)}" width="${SPACE.token}" height="${SPACE.token}" rx="1.5" fill="${T.soft}" stroke="${T.stroke}" stroke-width="0.8"/>`;
+        sx += SPACE.token + SPACE.tokenGap;
+      }
+      text = textBlock(cx, y + SPACE.token + 5, [...rows.map((r) => ({ ...r, weight: 500, size: FONT.sub + 0.5 })), ...sub], `node:${n.id}`);
+      break;
+    }
+    case 'input': case 'output':
+      shape = box(`rx="4" fill="${TONES.gray.fill}" stroke="${TONES.gray.soft}" stroke-width="0.8"`);
+      text = textBlock(cx, y + (h - textH) / 2, all, `node:${n.id}`);
+      break;
+    case 'data': {
+      const k = 6;
+      shape = `<path data-fw-box="" d="M${f(x)},${f(y)} H${f(x + w - k)} L${f(x + w)},${f(y + k)} V${f(y + h)} H${f(x)} Z" fill="${INK.white}" stroke="${TONES.gray.stroke}" stroke-width="0.9"/><path d="M${f(x + w - k)},${f(y)} V${f(y + k)} H${f(x + w)}" fill="none" stroke="${TONES.gray.stroke}" stroke-width="0.9"/>`;
+      text = textBlock(cx, y + (h - textH) / 2, all, `node:${n.id}`);
+      break;
+    }
+    case 'loss':
+      shape = box(`rx="${f(h / 2)}" fill="${TONES.red.fill}" stroke="${TONES.red.stroke}" stroke-width="1"`);
+      text = textBlock(cx, y + (h - textH) / 2, all, `node:${n.id}`);
+      break;
+    case 'note':
+      shape = box('fill="none" stroke="none"');
+      text = textBlock(cx, y + 3, all, `node:${n.id}`);
+      break;
+    default: {
+      const frozen = n.state === 'frozen';
+      const fill = n.emphasis ? T.soft : frozen ? '#F7F8FA' : INK.white;
+      const stroke = n.emphasis ? T.solid : frozen ? TONES.gray.stroke : T.stroke;
+      shape = box(`rx="${SPACE.radius}" fill="${fill}" stroke="${stroke}" stroke-width="${n.emphasis ? 1.4 : 1}"`);
+      const badgeShift = n.state ? -5 : 0;
+      text = textBlock(cx + badgeShift, y + (h - textH) / 2, [...rows, ...sub], `node:${n.id}`);
+      if (n.state === 'frozen') badge = snowflake(x + w - 9, y + 9, TONES.blue.solid);
+      if (n.state === 'trainable') badge = flame(x + w - 9, y + 9.5, TONES.orange.solid);
+      if (n.state === 'shared') badge = linkGlyph(x + w - 9, y + 9, TONES.purple.solid);
+    }
+  }
+  return `<g data-fw="node" data-id="${esc(n.id)}" data-kind="${n.kind}"${n.state ? ` data-state="${n.state}"` : ''}${n.group ? ` data-group="${esc(n.group)}"` : ''}>${shape}${badge}${text}</g>`;
+}
+
+function renderGroup(g) {
+  const T = TONES[g.tone] || TONES.gray;
+  const rx = g.depth === 0 ? 8 : 6;
+  let rect;
+  if (g.style === 'dashed') rect = `<rect data-fw-box="" x="${f(g.x)}" y="${f(g.y)}" width="${f(g.w)}" height="${f(g.h)}" rx="${rx}" fill="none" stroke="${T.stroke}" stroke-width="1" stroke-dasharray="4 3"/>`;
+  else if (g.style === 'plain') rect = `<rect data-fw-box="" x="${f(g.x)}" y="${f(g.y)}" width="${f(g.w)}" height="${f(g.h)}" fill="none" stroke="none"/>`;
+  else rect = `<rect data-fw-box="" x="${f(g.x)}" y="${f(g.y)}" width="${f(g.w)}" height="${f(g.h)}" rx="${rx}" fill="${g.depth === 0 ? T.fill : INK.white}" stroke="${g.depth === 0 ? T.soft : T.stroke}" stroke-width="${g.depth === 0 ? 1 : 0.8}"${g.depth > 0 ? ' stroke-dasharray="3 2"' : ''}/>`;
+  const label = g.label ? `<text data-fw-text="group:${esc(g.id)}" x="${f(g.x + SPACE.groupPad)}" y="${f(g.y + SPACE.groupTitle / 2 + 4)}" font-size="${FONT.group}" font-weight="600" fill="${T.ink}" dominant-baseline="central">${esc(g.label)}</text>` : '';
+  return `<g data-fw="group" data-id="${esc(g.id)}">${rect}${label}</g>`;
+}
+
+function renderEdge(e) {
+  const st = EDGE_STYLES[e.kind] || EDGE_STYLES.flow;
+  const d = roundedPath(e.points, 4);
+  const marker = st.arrow ? ` marker-end="url(#fw-ah-${e.kind})"` : '';
+  let label = '';
+  if (e.label && e.labelBox) {
+    const b = e.labelBox;
+    label = `<text data-fw-text="edge:${e.id}" x="${f(b.x + b.w / 2)}" y="${f(b.y + b.h / 2)}" font-size="${FONT.edge}" fill="${INK.muted}" text-anchor="middle" dominant-baseline="central" stroke="${INK.white}" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${esc(e.label)}</text>`;
+  }
+  return `<g data-fw="edge" data-id="${e.id}" data-from="${esc(e.from)}" data-to="${esc(e.to)}" data-kind="${e.kind}"><path d="${d}" fill="none" stroke="${st.stroke}" stroke-width="${st.width}"${st.dash ? ` stroke-dasharray="${st.dash}"` : ''} stroke-linejoin="round"${marker}/>${label}</g>`;
+}
+
+export function renderSVG(L, ir) {
+  const markers = Object.entries(EDGE_STYLES).filter(([, s]) => s.arrow).map(([k, s]) =>
+    `<marker id="fw-ah-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 L2.2,5 Z" fill="${s.stroke}"/></marker>`).join('');
+  const body = [
+    ...L.groups.map(renderGroup),
+    ...L.edges.map(renderEdge),
+    ...L.nodes.map(renderNode),
+  ].join('\n');
+  const meta = esc(JSON.stringify({ generator: 'figwish', version: '0.1.0', brief: ir.brief, skeleton: ir.skeleton }));
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${L.width}" height="${L.height}" viewBox="0 0 ${L.width} ${L.height}" font-family="${esc(FONT.family)}" data-fw-meta="${meta}">
+<desc>${esc(ir.brief || 'figwish figure')}</desc>
+<defs>${markers}</defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+${body}
+</svg>
+`;
+}

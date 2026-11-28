@@ -1,0 +1,48 @@
+// Orchestration: validate -> (browser) measure -> layout -> render -> read back -> check -> export.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { validate } from './ir.mjs';
+import { layout } from './layout.mjs';
+import { renderSVG } from './render.mjs';
+import { extractInPage, extractFromLayout, runChecks } from './check.mjs';
+import { launch, findBrowser } from './browser.mjs';
+
+export async function renderFigure(spec, { outDir = 'out', name = 'figure', png = false, pdf = false, browser = true } = {}) {
+  const v = validate(spec);
+  if (!v.ir) return { ok: false, stage: 'validate', errors: v.errors, warnings: v.warnings };
+  const ir = v.ir;
+  outDir = resolve(outDir);
+  mkdirSync(outDir, { recursive: true });
+
+  let page = null, browserNote = null;
+  if (browser && findBrowser()) {
+    try { page = await launch(); } catch (e) { browserNote = String(e.message || e); }
+  } else if (browser) browserNote = '未找到 Chrome/Edge：文字宽度用估算值，且跳过文字类检查与 PNG/PDF 导出。';
+
+  try {
+    const L = await layout(ir, page);
+    const svg = renderSVG(L, ir);
+    const svgPath = join(outDir, `${name}.svg`);
+    writeFileSync(svgPath, svg);
+    const htmlPath = join(outDir, `.${name}.preview.html`);
+    writeFileSync(htmlPath, `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:#fff}svg{display:block}</style></head><body>${svg}</body></html>`);
+
+    let D;
+    if (page) { await page.goto(pathToFileURL(htmlPath).href); D = await page.call(extractInPage); }
+    else D = extractFromLayout(L);
+    const report = runChecks(D, ir, { measured: !!page });
+    report.warnings.unshift(...v.warnings.map((w) => ({ code: 'ir', msg: `${w.path}: ${w.msg}`, fix: '', ids: [] })));
+    if (browserNote) report.warnings.unshift({ code: 'browser', msg: browserNote, fix: '安装 Chrome 或 Edge，或设置 FIGWISH_CHROME', ids: [] });
+
+    const files = { svg: svgPath };
+    if (page && png) { const p = join(outDir, `${name}.png`); writeFileSync(p, await page.screenshot({ width: L.width, height: L.height, scale: 3 })); files.png = p; }
+    if (page && pdf) { const p = join(outDir, `${name}.pdf`); writeFileSync(p, await page.pdf({ width: L.width, height: L.height })); files.pdf = p; }
+    const reportPath = join(outDir, `${name}.report.json`);
+    writeFileSync(reportPath, JSON.stringify({ ...report, files }, null, 2));
+    files.report = reportPath;
+    return { ok: report.pass, stage: 'check', report, files, layout: { width: L.width, height: L.height } };
+  } finally {
+    if (page) await page.close();
+  }
+}
