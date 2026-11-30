@@ -2,7 +2,7 @@
 //   bare     — the agent draws the figure its own way (SVG required), no figwish
 //   figwish  — the agent must use figwish (intent JSON → render → read report → fix intent)
 // One agent session handles all papers of one candidate, so bare and figwish never share a session.
-import { copyFileSync, existsSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execSync } from 'node:child_process';
 import { P, ROOT, ensureDir, readJSON, writeJSON, safeId, listDirs } from './paths.mjs';
@@ -48,7 +48,7 @@ ${list}
 ` + tail;
 }
 
-export function makeRound({ round, papers, agents, conds = ['bare', 'figwish'], figwishCmd = FIGWISH_CMD_DEFAULT }) {
+export function makeRound({ round, papers, agents, conds = ['bare', 'figwish'], figwishCmd = FIGWISH_CMD_DEFAULT, baseline = null }) {
   const corpus = listCorpus();
   const chosen = papers === 'all' || !papers ? corpus.filter((p) => p.split === 'train') : corpus.filter((p) => papers.includes(p.id));
   if (!chosen.length) throw new Error('没有可用的论文。先运行 figwish lab harvest。');
@@ -59,6 +59,18 @@ export function makeRound({ round, papers, agents, conds = ['bare', 'figwish'], 
     papers: [...new Set([...(prev?.papers || []), ...chosen.map((p) => p.id)])],
     candidates: [...new Set([...(prev?.candidates || []), ...agents.flatMap((a) => conds.map((c) => `${a}-${c}`))])],
   };
+  // Reuse finished candidates from an earlier round (e.g. bare runs, which don't depend on the engine).
+  if (baseline) {
+    const prevMeta = readJSON(P.round(baseline.round, 'round.json'));
+    if (!prevMeta) throw new Error(`没有这一轮：${baseline.round}`);
+    for (const c of baseline.candidates) for (const p of chosen) {
+      const src = P.round(baseline.round, safeId(p.id), c);
+      if (!existsSync(join(src, 'figure.svg'))) continue;
+      cpSync(src, P.round(round, safeId(p.id), c), { recursive: true });
+      meta.candidates = [...new Set([...meta.candidates, c])];
+    }
+    meta.baseline = baseline;
+  }
   writeJSON(join(rdir, 'round.json'), meta);
   const jobs = [];
   for (const a of agents) for (const c of conds) {

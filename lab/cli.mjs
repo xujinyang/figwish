@@ -15,6 +15,7 @@ const HELP = `figwish lab — 让 figwish 自己进化（数据目录：${LAB}�
 
   生成
     lab jobs --round r1 --agents codex,agy,claude [--conds bare,figwish] [--papers id,id] [--split train|test|all]
+             [--baseline r1 [--baseline-cands codex-bare,agy-bare]]  复用旧轮次的裸跑结果做对照
              生成作图任务。每个 (Agent, 条件) 一个 PROMPT.md，交给对应 Agent 跑
     lab status <轮次>                                                看哪些图交了
     lab collect <轮次> [--force]                                     统一转成 PNG，计算通用指标
@@ -74,7 +75,8 @@ export async function labMain(argv) {
       if (!round || !agents) { console.error('用法: lab jobs --round r1 --agents codex,agy'); return 2; }
       const split = opt('split') || 'train';
       const papers = list(opt('papers')) || listCorpus().filter((p) => split === 'all' || p.split === split).map((p) => p.id);
-      const r = makeRound({ round, papers, agents, conds: list(opt('conds')) || ['bare', 'figwish'] });
+      const baseline = opt('baseline') ? { round: opt('baseline'), candidates: list(opt('baseline-cands')) || agents.map((a) => `${a}-bare`) } : null;
+      const r = makeRound({ round, papers, agents, conds: list(opt('conds')) || ['bare', 'figwish'], baseline });
       console.log(`轮次 ${round}：${r.meta.papers.length} 篇论文，引擎 ${r.meta.engine}`);
       for (const j of r.jobs) console.log(`  ${j.candidate.padEnd(18)} ${j.prompt}`);
       console.log('\n把每个 PROMPT.md 的内容交给对应 Agent（工作目录设成 PROMPT.md 所在文件夹）。全部交卷后运行 lab collect ' + round);
