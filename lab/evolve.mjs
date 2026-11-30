@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { P, ROOT, ensureDir, readJSON, writeJSON, safeId, listDirs } from './paths.mjs';
 import { engineVersion } from './jobs.mjs';
 import { aggregate } from './aggregate.mjs';
+import { loadReviews } from './judge.mjs';
 import { rubricMarkdown } from './rubric.mjs';
 
 const rel = (p) => p.replace(/\\/g, '/');
@@ -28,6 +29,27 @@ export function writeBrief(rounds, { name } = {}) {
     const paper = readJSON(join(P.corpus(safeId(p)), 'paper.json'));
     return paper ? `- ${p}：${rel(join(P.corpus(safeId(p)), paper.figure.file))}` : '';
   }).filter(Boolean).join('\n');
+  // Per paper: every candidate ranked by score. Bare candidates that beat figwish are the best teachers.
+  const perPaper = sums.flatMap((s) => {
+    const { reviews } = loadReviews(s.round);
+    const meta = readJSON(P.round(s.round, 'round.json'));
+    return meta.papers.map((id) => {
+      const rows = listDirs(P.round(s.round, safeId(id))).filter((c) => existsSync(P.round(s.round, safeId(id), c, 'view.png'))).map((c) => {
+        const rs = reviews.filter((r) => r.paper === id && r.candidate === c && r.scores.overall);
+        const avg = (t) => { const a = rs.filter((r) => r.reviewerType === t).map((r) => r.scores.overall); return a.length ? +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : null; };
+        return { c, h: avg('human'), a: avg('ai'), view: P.round(s.round, safeId(id), c, 'view.png') };
+      }).sort((x, y) => ((y.h ?? y.a ?? 0) - (x.h ?? x.a ?? 0)));
+      return `- **${s.round} · ${id}**\n${rows.map((r) => `  - ${r.c}：人 ${r.h ?? '—'} / AI ${r.a ?? '—'} · ${rel(r.view)}`).join('\n')}`;
+    });
+  }).join('\n');
+  // What the drawing agents themselves struggled with while using figwish (their notes.md).
+  const agentNotes = sums.flatMap((s) => {
+    const meta = readJSON(P.round(s.round, 'round.json'));
+    return meta.papers.flatMap((id) => listDirs(P.round(s.round, safeId(id))).filter((c) => c.includes('figwish') && !c.includes('@')).map((c) => {
+      const f = P.round(s.round, safeId(id), c, 'notes.md');
+      return existsSync(f) ? `- **${s.round} · ${id} · ${c}**：${readFileSync(f, 'utf8').replace(/^﻿/, '').replace(/\s+/g, ' ').slice(0, 700)}` : '';
+    }));
+  }).filter(Boolean).join('\n');
 
   const brief = `# 进化任务 ${id}
 
@@ -41,6 +63,13 @@ ${tagLines || '暂无'}
 
 ## 最差的若干张 figwish 图及意见（先看图，再看意图，再对照原图）
 ${ex || '暂无'}
+
+## 每篇论文所有候选的得分（从高到低）
+裸跑（bare）得分比 figwish 高的图，是最好的老师：看它们用了哪些 figwish 表达不了或排不出来的东西。
+${perPaper || '暂无'}
+
+## 作图 Agent 用 figwish 时自述的困难（notes.md）
+${agentNotes || '暂无'}
 
 ## 对应论文原图（参考审美，不要复制具体内容）
 ${origs || '暂无'}

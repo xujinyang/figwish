@@ -82,6 +82,27 @@ figwish doctor                    检查环境
 
 退出码：`0` 通过；`1` 已渲染但 QA 未通过，按报告修改意图后重跑；`2` 意图无效。
 
+## 进化实验室：让作图能力自己变好
+
+`figwish lab` 是一个可以反复运行的自我改进循环（详见 [lab/README.md](lab/README.md)）：
+
+1. **找论文**：自动从 arXiv 搜方法框架图论文，只保留 CC BY / CC0 许可，自动挑出那张框架图作为"原图"。
+2. **对照作图**：每个 Agent（Codex、agy、Claude Code、WorkBuddy、豆包…）在互不相干的会话里各画两次：一次裸跑，一次接入 figwish。只给方法文字和图注，不给原图。
+3. **人机盲评**：AI 评审（任意 OpenAI 兼容的视觉模型，或者让 Agent 看图打分）和人在本地评审台用同一套标准打分。人提交后才看到 AI 的意见，可以表态同意或不同意，用来校准 AI 评审。
+4. **汇总**：同 Agent 同论文的"接入提升"、高频问题、人机一致性，还有"哪些裸跑图赢了 figwish"。
+5. **进化**：自动生成任务书，交给 Agent 改引擎。把可推广的意见写成审美准则提案（[taste/](taste/)），人确认后生效。
+6. **回归**：用旧引擎和新引擎重渲染同一批意图，再盲评，赢了才合并。20% 的论文留作留出集，只用于验收。
+
+```bash
+figwish lab harvest --n 5                      # 找论文
+figwish lab jobs --round r1 --agents codex,agy # 生成作图任务
+figwish lab collect r1                         # 统一出图、算指标
+figwish lab judge r1 --agent claude            # AI 盲评（或 --api）
+figwish lab review                             # 人工评审台 http://127.0.0.1:7788
+figwish lab brief --from r1                    # 进化任务书
+figwish lab regress --from r1 --name evo-1     # 新旧引擎对比
+```
+
 ## 现状与路线
 
 当前是 **v0.1，早期原型**。已经能用的部分：意图校验、两级自动排版、组件库、QA 门禁、SVG/PDF/PNG 导出。接下来按顺序做：
