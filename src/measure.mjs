@@ -1,6 +1,7 @@
 // Text measurement. Real glyph widths come from the browser (canvas.measureText with the exact
 // font stack used in the SVG). A heuristic is the fallback when no browser is available.
 import { FONT } from './theme.mjs';
+import { xmlText } from './text.mjs';
 
 export function heuristicWidth(str, size, weight = 400) {
   let w = 0;
@@ -18,6 +19,7 @@ export function heuristicWidth(str, size, weight = 400) {
 
 /** items: [{ text, size, weight }] -> widths[] (px). page may be null. */
 export async function measureAll(page, items) {
+  items = items.map((it) => ({ ...it, text: xmlText(it.text) }));
   if (!page) return items.map((it) => heuristicWidth(it.text, it.size, it.weight));
   return page.call((items, family) => {
     const ctx = document.createElement('canvas').getContext('2d');

@@ -2,6 +2,8 @@
 // The agent writes this; figwish does layout, measurement, rendering and checks.
 
 export const NODE_KINDS = ['module', 'input', 'output', 'tensor', 'op', 'loss', 'data', 'note'];
+export const GLYPHS = ['views', 'grid', 'dialogue', 'geometry'];
+const CARD_KINDS = ['module', 'input', 'output', 'data'];
 export const STATES = ['frozen', 'trainable', 'shared'];
 export const EDGE_KINDS = ['flow', 'skip', 'aux', 'shared', 'grad', 'cond'];
 export const SKELETONS = ['pipeline', 'two-branch', 'encoder-decoder', 'teacher-student', 'fusion', 'train-infer', 'loop', 'other'];
@@ -13,7 +15,7 @@ const KEYS = {
   root: ['$schema', 'brief', 'skeleton', 'figure', 'groups', 'nodes', 'edges', 'notes'],
   figure: ['width', 'direction', 'title', 'lang'],
   group: ['id', 'label', 'tone', 'parent', 'direction', 'style'],
-  node: ['id', 'label', 'sub', 'kind', 'group', 'state', 'tone', 'op', 'tokens', 'emphasis'],
+  node: ['id', 'label', 'sub', 'kind', 'group', 'state', 'tone', 'op', 'tokens', 'emphasis', 'glyph', 'details'],
   edge: ['from', 'to', 'kind', 'label'],
 };
 const ID_RE = /^[A-Za-z][A-Za-z0-9_-]*$/;
@@ -51,6 +53,10 @@ export function validate(input) {
   };
   const enumCheck = (val, list, path, fallback) => {
     if (val === undefined) return fallback;
+    if (typeof val !== 'string') {
+      E(path, `请填写字符串，可选: ${list.join(' | ')}`);
+      return fallback;
+    }
     if (list.includes(val)) return val;
     const s = closest(String(val), list);
     E(path, `取值 "${val}" 不合法，可选: ${list.join(' | ')}${s ? `（是不是 "${s}"？）` : ''}`);
@@ -122,7 +128,25 @@ export function validate(input) {
       op: typeof n.op === 'string' ? n.op : '+',
       tokens: Number.isInteger(n.tokens) ? Math.max(1, Math.min(8, n.tokens)) : 4,
       emphasis: !!n.emphasis,
+      glyph: enumCheck(n.glyph, GLYPHS, `${p}.glyph`, null),
+      details: [],
     };
+    if ((n.glyph !== undefined || n.details !== undefined) && !CARD_KINDS.includes(kind)) {
+      E(p, 'glyph 和 details 只支持 module、input、output、data；请选择对应 kind 或移除这两个字段');
+    }
+    if (n.details !== undefined) {
+      if (!Array.isArray(n.details) || n.details.length < 1 || n.details.length > 5) {
+        E(`${p}.details`, 'details 需要 1–5 条 {label, value}；删掉次要信息或改为单独面板');
+      } else n.details.forEach((d, j) => {
+        const q = `${p}.details[${j}]`;
+        if (!d || typeof d !== 'object' || Array.isArray(d)) return E(q, '用 {label, value} 表示一行信息');
+        unknown(d, ['label', 'value'], q);
+        for (const k of ['label', 'value']) {
+          if (typeof d[k] !== 'string' || !d[k].trim() || /[\r\n]/.test(d[k])) return E(`${q}.${k}`, '填写简短的单行文字；移除换行');
+        }
+        node.details.push({ label: d.label.trim(), value: d.value.trim() });
+      });
+    }
     if (node.group !== null && !groupIds.has(node.group)) {
       const s = closest(String(node.group), [...groupIds]);
       E(`${p}.group`, `节点 "${n.id}" 所属分组 "${node.group}" 不存在${s ? `（是不是 "${s}"？）` : ''}`);

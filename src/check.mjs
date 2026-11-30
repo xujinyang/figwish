@@ -2,6 +2,7 @@
 // then checked by pure functions. Every finding carries a fix phrased in IR terms,
 // so the agent edits intent, never coordinates.
 import { PAGE } from './theme.mjs';
+import { routeConflicts, routeSegments } from './routes.mjs';
 
 /** Runs inside the page. Extracts boxes of every semantic element from the live SVG DOM. */
 export function extractInPage() {
@@ -18,7 +19,10 @@ export function extractInPage() {
     const len = p.getTotalLength();
     const samples = [];
     for (let s = 0; s <= len; s += 1.5) { const q = p.getPointAtLength(s); samples.push([q.x, q.y]); }
-    out.edges.push({ id: g.dataset.id, from: g.dataset.from, to: g.dataset.to, kind: g.dataset.kind, length: len, samples });
+    // The emitted path uses these centerline vertices to generate its rounded corners.
+    const points = (g.dataset.fwRoute || '').split(' ').filter(Boolean).map((p) => p.split(',').map(Number));
+    const termini = [p.getPointAtLength(0), p.getPointAtLength(len)].map((q) => [q.x, q.y]);
+    out.edges.push({ id: g.dataset.id, from: g.dataset.from, to: g.dataset.to, kind: g.dataset.kind, length: len, samples, points, termini });
   }
   for (const t of svg.querySelectorAll('[data-fw-text]')) {
     if (!t.textContent.trim()) continue;
@@ -41,7 +45,7 @@ export function extractFromLayout(L) {
     width: L.width, height: L.height,
     nodes: L.nodes.map((n) => ({ id: n.id, kind: n.kind, group: n.group, box: { x: n.x, y: n.y, w: n.w, h: n.h } })),
     groups: L.groups.map((g) => ({ id: g.id, box: { x: g.x, y: g.y, w: g.w, h: g.h } })),
-    edges: L.edges.map((e) => ({ id: e.id, from: e.from, to: e.to, kind: e.kind, length: e.points.length > 1 ? 1 : 0, samples: samplePoly(e.points) })),
+    edges: L.edges.map((e) => ({ id: e.id, from: e.from, to: e.to, kind: e.kind, length: e.points.reduce((sum, p, i, a) => i ? sum + Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) : sum, 0), samples: samplePoly(e.points), points: e.points, termini: [e.points[0], e.points.at(-1)] })),
     texts: [],
   };
 }
@@ -61,6 +65,7 @@ export function runChecks(D, ir, { measured = true } = {}) {
   const E = (code, msg, fix, ids = []) => errors.push({ code, msg, fix, ids });
   const W = (code, msg, fix, ids = []) => warnings.push({ code, msg, fix, ids });
   const nodeBox = Object.fromEntries(D.nodes.map((n) => [n.id, n.box]));
+  const opIds = new Set(D.nodes.filter((n) => n.kind === 'op').map((n) => n.id));
   const groupBox = Object.fromEntries(D.groups.map((g) => [g.id, g.box]));
   const groupOf = Object.fromEntries(ir.groups.map((g) => [g.id, g]));
   const ancestors = (gid) => { const a = []; while (gid) { a.push(gid); gid = groupOf[gid]?.parent ?? null; } return a; };
@@ -86,7 +91,20 @@ export function runChecks(D, ir, { measured = true } = {}) {
 
   // 4. edge passes through a box that is not one of its ends
   for (const e of D.edges) {
-    const ends = new Set([e.from, e.to]);
+    const ids = [e.from, e.to];
+    for (const [i, id] of ids.entries()) {
+      const b = nodeBox[id], p = e.termini?.[i];
+      if (!b || !p) continue;
+      const centerDistance = ([x, y]) => Math.hypot(x - b.x - b.w / 2, y - b.y - b.h / 2);
+      const op = opIds.has(id), r = b.w / 2;
+      // Circle ports use their visible contour; other shaped boxes are approximated.
+      const attached = op ? Math.abs(centerDistance(p) - r) <= 0.8 : inside(p, b, -1.6) && !inside(p, b, 1.6);
+      if (!attached) E('edge-unattached', `连线 ${e.from} → ${e.to} 没有接到节点 ${id} 的边界`,
+        '核对 from / to；尝试把相关节点放进同一分组或调整分组 direction', ids);
+      else if (e.samples.some((q) => op ? centerDistance(q) < r - 1.5 : inside(q, b, 1.5))) E('edge-through-terminal', `连线 ${e.from} → ${e.to} 折回穿过了自身端点 ${id}`,
+        '调整端点的分组归属或 direction，把回路与正向主线分开', ids);
+    }
+    const ends = new Set(ids);
     const s = e.samples.slice(2, -2);
     for (const n of D.nodes) {
       if (ends.has(n.id)) continue;
@@ -111,9 +129,10 @@ export function runChecks(D, ir, { measured = true } = {}) {
       if (kind === 'group' && groupBox[id] && !contains(groupBox[id], t.box, 0.8)) E('text-overflow', `分组 ${id} 的标题 "${t.text}" 超出分组`, `缩短分组 ${id} 的 label`, [id]);
       if (kind === 'group') for (const n of D.nodes) if (inter(t.box, n.box) > 0.5) E('label-collision', `分组标题 "${t.text}" 压住了节点 ${n.id}`, `缩短分组 ${id} 的 label`, [id, n.id]);
     }
+    const detailOwners = new Set(ir.nodes.filter((n) => n.details?.length).map((n) => 'node:' + n.id));
     for (let i = 0; i < D.texts.length; i++) for (let j = i + 1; j < D.texts.length; j++) {
       const a = D.texts[i], b = D.texts[j];
-      if (a.owner === b.owner) continue;
+      if (a.owner === b.owner && !detailOwners.has(a.owner)) continue;
       if (inter(a.box, b.box) > 1) E('text-collision', `文字 "${a.text}" 与 "${b.text}" 重叠`, '缩短其中一个标签，或删掉不必要的边标签', []);
     }
     for (const t of D.texts) if (t.owner.startsWith('edge:')) for (const n of D.nodes) if (inter(t.box, n.box) > 1)
@@ -151,6 +170,26 @@ export function runChecks(D, ir, { measured = true } = {}) {
     if (hit) crossings++;
   }
   info.edgeCrossings = crossings;
+  const routes = D.edges.filter((e) => e.points?.length >= 2).map((e) => ({ e, s: routeSegments(e.points) }));
+  let routeCrossings = 0, overlaps = 0, bends = 0;
+  const overlapIds = new Set();
+  for (let i = 0; i < routes.length; i++) {
+    const A = routes[i];
+    bends += Math.max(0, A.s.length - 1);
+    for (let j = i + 1; j < routes.length; j++) {
+      const B = routes[j];
+      const k = routeConflicts(A.e, B.e, A.s, B.s);
+      routeCrossings += k.crossing;
+      overlaps += k.overlap;
+      if (k.overlap) for (const id of [A.e.from, A.e.to, B.e.from, B.e.to]) overlapIds.add(id);
+    }
+  }
+  info.routeCrossingPairs = routeCrossings;
+  info.routeOverlapPairs = overlaps;
+  info.routeBends = bends;
+  info.totalEdgeLength = +D.edges.reduce((sum, e) => sum + e.length, 0).toFixed(1);
+  if (overlaps >= 2) W('overlapping-routes', `${overlaps} 对连线共用无关联的线段，箭头可能难以追踪`,
+    '把紧耦合的节点放在同一分组，或调整相关分组的 direction；检查是否误写了重复的边', [...overlapIds]);
   if (crossings > Math.max(2, ir.edges.length / 4)) W('many-crossings', `连线交叉 ${crossings} 处`, '调整 nodes 与 edges 的书写顺序（按数据流顺序书写），或把相关节点放进同一分组', []);
   info.size = { width: D.width, height: D.height, aspect: +(D.width / D.height).toFixed(2) };
   info.counts = { nodes: ir.nodes.length, groups: ir.groups.length, edges: ir.edges.length };

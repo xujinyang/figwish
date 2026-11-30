@@ -1,0 +1,135 @@
+{
+  "brief": "Independent estimators consume the same tiles, then validate their combined geometry against local observations.",
+  "skeleton": "two-branch",
+  "figure": {
+    "width": "double",
+    "direction": "right"
+  },
+  "groups": [
+    {
+      "id": "inputs",
+      "label": "01 · Observation",
+      "tone": "blue",
+      "direction": "down"
+    },
+    {
+      "id": "estimation",
+      "label": "02 · Parallel estimation",
+      "tone": "teal",
+      "direction": "right"
+    },
+    {
+      "id": "verification",
+      "label": "03 · Verification",
+      "tone": "purple",
+      "direction": "down"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "pair",
+      "group": "inputs",
+      "kind": "input",
+      "label": "View pair",
+      "sub": "Two known viewpoints",
+      "glyph": "views"
+    },
+    {
+      "id": "tiles",
+      "group": "inputs",
+      "kind": "data",
+      "label": "Local tiles",
+      "glyph": "grid",
+      "details": [
+        {
+          "label": "Grid",
+          "value": "8 × 8"
+        },
+        {
+          "label": "Mask",
+          "value": "Observed cells"
+        }
+      ]
+    },
+    {
+      "id": "pose",
+      "group": "estimation",
+      "kind": "module",
+      "label": "Pose fit",
+      "sub": "Sparse correspondences",
+      "glyph": "geometry"
+    },
+    {
+      "id": "surface",
+      "group": "estimation",
+      "label": "Surface fit",
+      "sub": "Dense observations"
+    },
+    {
+      "id": "merge",
+      "group": "estimation",
+      "kind": "op",
+      "label": "Join estimates",
+      "op": "⊕"
+    },
+    {
+      "id": "verify",
+      "group": "verification",
+      "label": "Consistency check",
+      "emphasis": true,
+      "details": [
+        {
+          "label": "Pose",
+          "value": "Reprojection error"
+        },
+        {
+          "label": "Shape",
+          "value": "Surface agreement"
+        }
+      ]
+    },
+    {
+      "id": "result",
+      "group": "verification",
+      "kind": "output",
+      "label": "Verified mesh",
+      "glyph": "geometry"
+    }
+  ],
+  "edges": [
+    {
+      "from": "pair",
+      "to": "tiles"
+    },
+    {
+      "from": "tiles",
+      "to": "pose"
+    },
+    {
+      "from": "tiles",
+      "to": "surface"
+    },
+    {
+      "from": "pose",
+      "to": "merge"
+    },
+    {
+      "from": "surface",
+      "to": "merge"
+    },
+    {
+      "from": "merge",
+      "to": "verify"
+    },
+    {
+      "from": "verify",
+      "to": "result"
+    },
+    {
+      "from": "pair",
+      "to": "verify",
+      "kind": "cond",
+      "label": "Held-out view"
+    }
+  ]
+}

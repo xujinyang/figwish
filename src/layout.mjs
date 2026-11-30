@@ -6,19 +6,18 @@
 //      feedback edges (grad, cycles) run in lanes outside the figure.
 // The agent never supplies coordinates.
 import ELK from 'elkjs/lib/elk.bundled.js';
-import { FONT, SPACE, TONE_ORDER } from './theme.mjs';
+import { FONT, SPACE, TONE_ORDER, ROUTE, CARD } from './theme.mjs';
 import { measureAll } from './measure.mjs';
+import { refineRoutes, attachCirclePorts, segmentHitsBox, simplify, routeSegments } from './routes.mjs';
 
 const lines = (s) => (s ? String(s).split('\n') : []);
-const LANE = 6;          // spacing between parallel routes
-const GAP_BASE = 34;     // minimum gap between macro layers
-const STACK_GAP = 18;    // gap between units stacked in one layer
-const OUT_LANE = 14;     // first feedback lane distance from content
+const { lane: LANE, layerGap: GAP_BASE, stackGap: STACK_GAP, outside: OUT_LANE } = ROUTE;
 
 function nodeTextItems(n) {
   const items = [];
   for (const l of lines(n.label)) items.push({ text: l, size: n.kind === 'note' ? FONT.sub : FONT.label, weight: n.kind === 'module' || n.kind === 'loss' ? 600 : 500 });
   for (const l of lines(n.sub)) items.push({ text: l, size: FONT.sub, weight: 400 });
+  for (const d of n.details) items.push({ text: d.label, size: FONT.sub, weight: 600 }, { text: d.value, size: FONT.sub, weight: 400 });
   return items;
 }
 
@@ -32,10 +31,20 @@ function resolveTones(ir) {
 }
 
 function measureNode(n, ws) {
-  const textW = Math.max(0, ...ws);
   const nl = lines(n.label).length, ns = lines(n.sub).length;
+  const textW = Math.max(0, ...ws.slice(0, nl + ns));
   const lh = (s) => s * FONT.lineHeight;
   const textH = nl * lh(n.kind === 'note' ? FONT.sub : FONT.label) + ns * lh(FONT.sub) + (ns ? 2 : 0);
+  if (n.glyph || n.details.length) {
+    const headingW = textW + (n.glyph ? CARD.icon + CARD.iconGap : 0) + (n.state ? 14 : 0);
+    const keyW = Math.max(0, ...n.details.map((_, i) => ws[nl + ns + i * 2]));
+    const valueW = Math.max(0, ...n.details.map((_, i) => ws[nl + ns + i * 2 + 1]));
+    const detailW = n.details.length ? keyW + CARD.detailGap + valueW : 0;
+    const detailH = n.details.length ? CARD.detailTop + n.details.length * lh(FONT.sub) : 0;
+    const headH = Math.max(textH, n.glyph ? CARD.icon : 0);
+    return { w: Math.ceil(Math.max(headingW, detailW, SPACE.minW) + 2 * SPACE.padX),
+      h: Math.ceil(headH + detailH + 2 * SPACE.padY), keyW, headH };
+  }
   let w, h;
   switch (n.kind) {
     case 'op': w = h = SPACE.opR * 2; break;
@@ -157,7 +166,7 @@ export async function layout(ir, page) {
       if (ld) ed.labels = [{ id: `${e.id}_l`, text: e.label, width: ld.w, height: ld.h, layoutOptions: { 'elk.edgeLabels.placement': 'CENTER' } }];
       root.edges.push(ed);
     }
-    // entry/exit dummies for forward cross edges (only when the group flows along the macro axis;
+    // Entry/exit dummies offer a baseline route along the macro axis (when aligned;
     // otherwise ELK's first/last layer would sit on the wrong side)
     const aligned = (g.direction || ir.figure.direction) === ir.figure.direction;
     for (const e of aligned ? cross : []) {
@@ -176,7 +185,7 @@ export async function layout(ir, page) {
       for (const c of el.children || []) {
         if (c.id.startsWith('__')) dummies[c.id] = c;
         else if (compound.has(c.id)) { groups.push({ id: c.id, x: c.x, y: c.y, w: c.width, h: c.height }); walk(c); }
-        else nodes.push({ id: c.id, x: c.x, y: c.y, w: c.width, h: c.height });
+        else nodes.push({ ...size.get(c.id), id: c.id, x: c.x, y: c.y, w: c.width, h: c.height });
       }
     };
     walk(out);
@@ -184,8 +193,15 @@ export async function layout(ir, page) {
     const collect = (el) => { for (const e of el.edges || []) allE.push(e); for (const c of el.children || []) collect(c); };
     collect(out);
     const pts = (le) => { const p = []; for (const s of le?.sections || []) { p.push([s.startPoint.x, s.startPoint.y]); for (const b of s.bendPoints || []) p.push([b.x, b.y]); p.push([s.endPoint.x, s.endPoint.y]); } return p; };
-    // the group's own box = real content + padding (dummies excluded)
-    const real = [...nodes, ...groups];
+    // Bound real content, including edges/labels ELK may place outside the nodes' envelope.
+    // Dummies must not reserve visible space.
+    const innerIds = new Set(inner.get(u).map((e) => e.id));
+    const visibleEdges = allE.filter((e) => innerIds.has(e.id));
+    const labels = visibleEdges.flatMap((e) => e.labels || [])
+      .filter((l) => Number.isFinite(l.x) && Number.isFinite(l.y))
+      .map((l) => ({ x: l.x, y: l.y, w: l.width, h: l.height }));
+    const routeBounds = visibleEdges.flatMap((e) => pts(e).map(([x, y]) => ({ x, y, w: 0, h: 0 })));
+    const real = [...nodes, ...groups, ...labels, ...routeBounds];
     const minX = Math.min(...real.map((r) => r.x)), minY = Math.min(...real.map((r) => r.y));
     const maxX = Math.max(...real.map((r) => r.x + r.w)), maxY = Math.max(...real.map((r) => r.y + r.h));
     const box = { x: minX - pad, y: minY - padTop, w: maxX - minX + 2 * pad, h: maxY - minY + pad + padTop };
@@ -250,7 +266,8 @@ export async function layout(ir, page) {
     let c = (maxStack - stackSize[L]) / 2;
     for (const u of us) {
       const b = M(units[u].box);
-      const m = layerMain[L] + (layerSize[L] - b.ms) / 2;   // centre within the layer slot
+      // In top-down rows align peer panels/headings at the top; keep horizontal layer centering.
+      const m = layerMain[L] + (R ? (layerSize[L] - b.ms) / 2 : 0);
       offset[u] = R ? [m - units[u].box.x, c - units[u].box.y] : [c - units[u].box.x, m - units[u].box.y];
       placedC[u] = c + b.cs / 2;
       c += b.cs + STACK_GAP;
@@ -272,7 +289,9 @@ export async function layout(ir, page) {
   }
   const absNode = Object.fromEntries(nodes.map((n) => [n.id, n]));
   const unitBoxAbs = Object.fromEntries(unitIds.map((u) => [u, trB(u, units[u].box)]));
-  const obstacles = { nodes, groups };
+  const obstacles = { nodes, groups, titles: groups.filter((g) => g.label).map((g) => ({
+    x: g.x + SPACE.groupPad, y: g.y + 3, w: g.labelW, h: SPACE.groupTitle + 2,
+  })) };
   const toMC = ([x, y]) => (R ? [x, y] : [y, x]);
   const fromMC = ([m, c]) => (R ? [m, c] : [c, m]);
   const sideStart = (n) => (R ? [n.x, n.y + n.h / 2] : [n.x + n.w / 2, n.y]);
@@ -309,36 +328,35 @@ export async function layout(ir, page) {
       const chA = laneMain(La + 1), chB = laneMain(Lb);
       mid = [[chA, P[1]], [chA, lane], [chB, lane], [chB, Q[1]]];
     }
-    const points = dedupe([...exitPath, ...mid.map(fromMC), ...entryPath]);
-    edges.push({ ...e, points, labelBox: placeLabel(points, labelDims(e), obstacles) });
+    const points = simplify([...exitPath, ...mid.map(fromMC), ...entryPath]);
+    edges.push({ ...e, points, labelBox: null });
   }
 
   // feedback edges in lanes outside the content. Leave/arrive vertically when the way is clear,
   // otherwise step out sideways past the unit box first.
   const content = [...nodes.map((n) => M(n)), ...groups.map((g) => M(g))];
   const cMin = Math.min(...content.map((b) => b.c)), cMax = Math.max(...content.map((b) => b.c + b.cs));
-  const nodeMC = nodes.map((n) => ({ id: n.id, ...M(n) }));
-  const blocked = (seg, skip) => nodeMC.some((b) => !skip.includes(b.id) && segHitsBox(seg, b));
+  const nodeMC = nodes.map(M);
+  const blocked = (seg) => nodeMC.some((b) => segHitsBox(seg, b));
   let lanesLow = 0, lanesHigh = 0, stepK = 0;
   const plan = (e, low) => {
     const lane = low ? cMin - OUT_LANE - LANE * lanesLow : cMax + OUT_LANE + LANE * lanesHigh;
     const a = M(absNode[e.from]), b = M(absNode[e.to]);
     const ua = M(unitBoxAbs[unitOf(e.from)]), ub = M(unitBoxAbs[unitOf(e.to)]);
-    const skip = [e.from, e.to];
     const edgeC = (x) => (low ? x.c : x.c + x.cs);
     // departure
     let dep;
     const vA = [[a.m + a.ms / 2, edgeC(a)], [a.m + a.ms / 2, lane]];
-    if (!blocked(vA, skip)) dep = vA;
+    if (!blocked(vA)) dep = vA;
     else { const sx = ua.m + ua.ms + 8 + LANE * stepK; dep = [[a.m + a.ms, a.c + a.cs / 2], [sx, a.c + a.cs / 2], [sx, lane]]; }
     // arrival
     let arr;
     const vB = [[b.m + b.ms / 2, lane], [b.m + b.ms / 2, edgeC(b)]];
-    if (!blocked(vB, skip)) arr = vB;
+    if (!blocked(vB)) arr = vB;
     else { const sx = ub.m - 8 - LANE * stepK; arr = [[sx, lane], [sx, b.c + b.cs / 2], [b.m, b.c + b.cs / 2]]; }
     const pts = [...dep, ...arr];
     let hits = 0;
-    for (let i = 0; i < pts.length - 1; i++) if (blocked([pts[i], pts[i + 1]], skip)) hits++;
+    for (let i = 0; i < pts.length - 1; i++) if (blocked([pts[i], pts[i + 1]])) hits++;
     return { pts, hits, sideways: (dep.length > 2) + (arr.length > 2) };
   };
   for (const e of feedback) {
@@ -347,8 +365,18 @@ export async function layout(ir, page) {
     const best = pick === 'lo' ? lo : hi;
     if (pick === 'lo') lanesLow++; else lanesHigh++;
     if (best.sideways) stepK++;
-    const points = dedupe(best.pts.map(fromMC));
-    edges.push({ ...e, points, labelBox: placeLabel(points, labelDims(e), obstacles) });
+    const points = simplify(best.pts.map(fromMC));
+    edges.push({ ...e, points, labelBox: null });
+  }
+
+  const routed = new Set([...cross, ...feedback].map((e) => e.id));
+  refineRoutes(edges, routed, unitOf, unitBoxAbs, absNode, obstacles, R);
+  for (const e of edges) e.points = attachCirclePorts(e.points, absNode[e.from], absNode[e.to]);
+  const labelBoxes = edges.filter((e) => !routed.has(e.id) && e.labelBox).map((e) => e.labelBox);
+  const allSegments = edges.flatMap((e) => routeSegments(e.points));
+  for (const e of edges) if (routed.has(e.id)) {
+    e.labelBox = placeLabel(e.points, labelDims(e), obstacles, allSegments, labelBoxes);
+    if (e.labelBox) labelBoxes.push(e.labelBox);
   }
 
   // ---------- normalise to positive coordinates with margin
@@ -400,24 +428,9 @@ function segHitsBox([[am, ac], [bm, bc]], b) {
   return m1 > b.m + 1 && m0 < b.m + b.ms - 1 && c1 > b.c + 1 && c0 < b.c + b.cs - 1;
 }
 
-function dedupe(P) {
-  const out = [];
-  for (const p of P) {
-    const q = out[out.length - 1];
-    if (q && Math.abs(q[0] - p[0]) < 0.3 && Math.abs(q[1] - p[1]) < 0.3) continue;
-    out.push(p);
-  }
-  // drop collinear middle points
-  return out.filter((p, i) => {
-    if (i === 0 || i === out.length - 1) return true;
-    const a = out[i - 1], b = out[i + 1];
-    return !((Math.abs(a[0] - p[0]) < 0.3 && Math.abs(b[0] - p[0]) < 0.3) || (Math.abs(a[1] - p[1]) < 0.3 && Math.abs(b[1] - p[1]) < 0.3));
-  });
-}
-
 /** Put an edge label beside one of its segments, choosing the spot with the fewest collisions:
  *  nodes (worst), group borders, then prefer horizontal and long segments. */
-function placeLabel(P, dims, obs = { nodes: [], groups: [] }) {
+function placeLabel(P, dims, obs, segments = [], labelBoxes = []) {
   if (!dims || P.length < 2) return null;
   const ov = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   const within = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
@@ -435,6 +448,8 @@ function placeLabel(P, dims, obs = { nodes: [], groups: [] }) {
       for (const c of cands) {
         let s = 0;
         for (const n of obs.nodes) s += ov(c, n) > 0.5 ? 1000 : 0;
+        for (const t of [...obs.titles, ...labelBoxes]) if (ov(c, t) > 0.5) s += 800;
+        for (const seg of segments) if (segmentHitsBox(seg, c)) s += 150;
         for (const g of obs.groups) if (ov(c, g) > 0.5 && !within(c, g)) s += 100;
         s += (horizontal ? 0 : 20) + (len < dims.w + 6 ? 30 : 0) - Math.min(len, 200) / 20 + Math.abs(t - 0.5) * 10;
         if (s < bestScore) { bestScore = s; best = c; }

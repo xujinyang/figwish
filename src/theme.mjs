@@ -33,14 +33,22 @@ export const TONE_ORDER = ['blue', 'orange', 'green', 'purple', 'teal', 'red', '
 export const INK = { text: '#1D2127', muted: '#5B636E', line: '#3D434B', faint: '#9AA1AA', white: '#FFFFFF' };
 
 export const SPACE = {
-  padX: 10, padY: 7,          // inside a module box
-  minW: 54, minH: 26,
+  padX: 9, padY: 5,          // inside a module box
+  minW: 50, minH: 23,
   radius: 5,
-  groupPad: 12, groupTitle: 20,
-  nodeGap: 16, layerGap: 34, edgeGap: 10,
+  groupPad: 9, groupTitle: 16,
+  nodeGap: 12, layerGap: 21, edgeGap: 7,
   margin: 8,
   token: 9, tokenGap: 2,      // tensor token squares
   opR: 8.5,
+};
+
+export const CARD = { icon: 24, iconGap: 8, detailGap: 8, detailTop: 7 };
+
+export const ROUTE = {
+  lane: 5, layerGap: 20, stackGap: 14, outside: 11,
+  portLead: 7, clearance: 4, bendCost: 11, crossingCost: 60, overlapCost: 75,
+  sidePortCost: 30, backPortCost: 45, feedbackCrossingFactor: 2,
 };
 
 export const EDGE_STYLES = {

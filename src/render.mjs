@@ -1,9 +1,11 @@
 // Render positioned geometry to a single, self-contained, editable SVG.
 // Every mark carries data-fw-* attributes so the checker (and later the PPTX/draw.io exporters)
 // can recover semantics from the drawing itself.
-import { FONT, TONES, INK, SPACE, EDGE_STYLES } from './theme.mjs';
+import { FONT, TONES, INK, SPACE, EDGE_STYLES, CARD } from './theme.mjs';
+import { nodeGlyph } from './glyphs.mjs';
+import { xmlText } from './text.mjs';
 
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = (s) => xmlText(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const f = (v) => +(+v).toFixed(2);
 const lines = (s) => (s ? String(s).split('\n') : []);
 
@@ -23,12 +25,12 @@ function roundedPath(P, r = 4) {
   return d + ` L${f(L[0])},${f(L[1])}`;
 }
 
-function textBlock(cx, top, rows, owner) {
+function textBlock(cx, top, rows, owner, anchor = 'middle') {
   // rows: [{ text, size, weight, fill, style }]
   let y = top, out = '';
   for (const r of rows) {
     const h = r.size * FONT.lineHeight;
-    out += `<text data-fw-text="${owner}" x="${f(cx)}" y="${f(y + h / 2)}" font-size="${r.size}" font-weight="${r.weight}" fill="${r.fill}"${r.style ? ` font-style="${r.style}"` : ''} text-anchor="middle" dominant-baseline="central">${esc(r.text)}</text>`;
+    out += `<text data-fw-text="${owner}" x="${f(cx)}" y="${f(y + h / 2)}" font-size="${r.size}" font-weight="${r.weight}" fill="${r.fill}"${r.style ? ` font-style="${r.style}"` : ''} text-anchor="${anchor}" dominant-baseline="central">${esc(r.text)}</text>`;
     y += h;
   }
   return out;
@@ -112,6 +114,21 @@ function renderNode(n) {
       if (n.state === 'shared') badge = linkGlyph(x + w - 9, y + 9, TONES.purple.solid);
     }
   }
+  if (n.glyph || n.details.length) {
+    const left = x + SPACE.padX, top = y + SPACE.padY, owner = 'node:' + n.id;
+    const tx = left + (n.glyph ? CARD.icon + CARD.iconGap : 0);
+    text = textBlock(tx, top + (n.headH - textH) / 2, all, owner, 'start');
+    if (n.glyph) text += nodeGlyph(n.glyph, left, top + (n.headH - CARD.icon) / 2, T);
+    if (n.details.length) {
+      const y0 = top + n.headH, width = w - 2 * SPACE.padX;
+      text += `<path d="M${f(left)},${f(y0 + CARD.detailTop / 2)} h${f(width)}" stroke="${T.stroke}" stroke-width="0.65"/>`;
+      for (let i = 0; i < n.details.length; i++) {
+        const row = n.details[i], yy = y0 + CARD.detailTop + i * FONT.sub * FONT.lineHeight;
+        text += textBlock(left, yy, [{ text: row.label, size: FONT.sub, weight: 600, fill: T.ink }], owner, 'start');
+        text += textBlock(left + n.keyW + CARD.detailGap, yy, [{ text: row.value, size: FONT.sub, weight: 400, fill: INK.muted }], owner, 'start');
+      }
+    }
+  }
   return `<g data-fw="node" data-id="${esc(n.id)}" data-kind="${n.kind}"${n.state ? ` data-state="${n.state}"` : ''}${n.group ? ` data-group="${esc(n.group)}"` : ''}>${shape}${badge}${text}</g>`;
 }
 
@@ -135,7 +152,7 @@ function renderEdge(e) {
     const b = e.labelBox;
     label = `<text data-fw-text="edge:${e.id}" x="${f(b.x + b.w / 2)}" y="${f(b.y + b.h / 2)}" font-size="${FONT.edge}" fill="${INK.muted}" text-anchor="middle" dominant-baseline="central" stroke="${INK.white}" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${esc(e.label)}</text>`;
   }
-  return `<g data-fw="edge" data-id="${e.id}" data-from="${esc(e.from)}" data-to="${esc(e.to)}" data-kind="${e.kind}"><path d="${d}" fill="none" stroke="${st.stroke}" stroke-width="${st.width}"${st.dash ? ` stroke-dasharray="${st.dash}"` : ''} stroke-linejoin="round"${marker}/>${label}</g>`;
+  return `<g data-fw="edge" data-id="${e.id}" data-from="${esc(e.from)}" data-to="${esc(e.to)}" data-kind="${e.kind}" data-fw-route="${e.points.map((p) => p.map(f).join(',')).join(' ')}"><path d="${d}" fill="none" stroke="${st.stroke}" stroke-width="${st.width}"${st.dash ? ` stroke-dasharray="${st.dash}"` : ''} stroke-linejoin="round"${marker}/>${label}</g>`;
 }
 
 export function renderSVG(L, ir) {
