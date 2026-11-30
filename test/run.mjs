@@ -48,4 +48,47 @@ if (findBrowser()) {
   });
 } else console.log('  - 跳过端到端测试（没有找到浏览器）');
 
+// ---------- lab: offline end-to-end on a fake paper ----------
+if (findBrowser()) {
+  await t('lab loop: collect → review → summary → brief → regress', async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, existsSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const lab = mkdtempSync(join(tmpdir(), 'figwish-lab-test-'));
+    process.env.FIGWISH_LAB = lab; // must be set before lab modules are imported
+    const { makeRound } = await import('../lab/jobs.mjs');
+    const { collectRound } = await import('../lab/collect.mjs');
+    const { addReview } = await import('../lab/judge.mjs');
+    const { aggregate } = await import('../lab/aggregate.mjs');
+    const { writeBrief, regress } = await import('../lab/evolve.mjs');
+    const pdir = join(lab, 'corpus', '0000.00001');
+    mkdirSync(pdir, { recursive: true });
+    copyFileSync('docs/gallery/clip.png', join(pdir, 'original.png'));
+    writeFileSync(join(pdir, 'TASK.md'), '# fake');
+    writeFileSync(join(pdir, 'paper.json'), JSON.stringify({ id: '0000.00001', title: 'Fake CLIP', url: '', license: 'CC BY 4.0', publishable: true, abstract: '', method: 'm', split: 'train', figure: { id: 'F1', caption: 'c', file: 'original.png' }, otherFigures: [] }));
+    makeRound({ round: 'r0', papers: ['0000.00001'], agents: ['x'] });
+    const bare = join(lab, 'rounds', 'r0', '0000.00001', 'x-bare');
+    const fw = join(lab, 'rounds', 'r0', '0000.00001', 'x-figwish');
+    writeFileSync(join(bare, 'figure.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 100"><text x="10" y="50" font-size="10">Encoder</text><text x="12" y="52" font-size="10">Overlap</text></svg>');
+    await renderFigure(load('clip'), { outDir: fw, name: 'figure', png: true });
+    writeFileSync(join(fw, 'intent.json'), JSON.stringify(load('clip')));
+    const col = await collectRound('r0', { log: () => {} });
+    assert.equal(col.filter((c) => c.status === 'ok').length, 2, JSON.stringify(col));
+    assert.equal(col.find((c) => c.candidate === 'x-bare').metrics.textOverlaps, 1);
+    for (const [c, o] of [['x-bare', 2], ['x-figwish', 4]]) {
+      addReview({ round: 'r0', paper: '0000.00001', candidate: c, reviewer: 'human:t', reviewerType: 'human', scores: { overall: o }, tags: ['crowded'] });
+      addReview({ round: 'r0', paper: '0000.00001', candidate: c, reviewer: 'ai:t', reviewerType: 'ai', scores: { overall: o + 1 } });
+    }
+    const s = aggregate('r0');
+    assert.equal(s.lift.x.human.delta, 2);
+    assert.equal(s.agreement.rate, 1);
+    assert.ok(existsSync(writeBrief(['r0'], { name: 't' }).brief));
+    const g = await regress({ from: ['r0'], name: 't', log: () => {} });
+    assert.equal(g.rows.length, 1);
+    assert.ok(g.rows[0].base.pass && g.rows[0].new.pass, JSON.stringify(g.rows[0]));
+    assert.ok(existsSync('node_modules/elkjs/package.json'), 'regress must not delete the main repo node_modules');
+    rmSync(lab, { recursive: true, force: true });
+  });
+}
+
 console.log(`\n${passed} passed`);

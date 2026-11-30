@@ -35,6 +35,7 @@ const HELP = `figwish ${VERSION} — 许愿出图：只写意图，不写坐标
   figwish validate <intent.json>  只校验意图，不渲染
   figwish render <intent.json> [-o 目录] [--name 文件名] [--png] [--pdf] [--json] [--no-browser]
   figwish doctor                检查运行环境
+  figwish lab                   进化实验室：找论文、多 Agent 对照、人机评审、改进引擎（见 lab/README.md）
 
 退出码: 0 通过 · 1 已渲染但检查未通过（看报告修改意图后重跑）· 2 意图无效
 `;
@@ -53,6 +54,7 @@ async function main() {
       if (!all.includes(name)) { console.error(`没有示例 "${name}"。可用: ${all.join(', ')}`); return 2; }
       console.log(readFileSync(join(dir, `${name}.json`), 'utf8')); return 0;
     }
+    case 'lab': { const { labMain } = await import('../lab/cli.mjs'); return labMain(argv.slice(1)); }
     case 'doctor': {
       const b = findBrowser();
       const [maj] = process.versions.node.split('.').map(Number);

@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>figwish 评审台</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#fff; --ink:#1d2330; --sub:#5b6474; --line:#e3e6ec; --soft:#eef1f6;
+  --accent:#2f6fde; --accent-soft:#e6eefc; --good:#1f9d6b; --bad:#d4483b; --warn:#c98a12;
+  --radius:10px; --shadow:0 1px 2px rgba(20,30,50,.06),0 4px 16px rgba(20,30,50,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{display:flex;gap:12px;align-items:center;padding:10px 20px;flex-wrap:wrap}
+.brand{font-weight:700;letter-spacing:.2px;margin-right:8px}
+.brand small{color:var(--sub);font-weight:500;margin-left:6px}
+select,input[type=text]{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff}
+.tabs{display:flex;gap:4px;margin-left:auto}
+.tab{border:0;background:transparent;padding:6px 12px;border-radius:8px;cursor:pointer;color:var(--sub)}
+.tab.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.pills{display:flex;gap:6px;padding:0 20px 10px;overflow-x:auto}
+.pill{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 12px;cursor:pointer;font-size:12.5px;color:var(--sub)}
+.pill.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+.pill.done::before{content:"✓ ";color:var(--good)}
+.pill.rej{text-decoration:line-through;opacity:.6}
+main{padding:18px 20px 120px;max-width:1700px;margin:0 auto}
+.grid{display:grid;grid-template-columns:minmax(320px,34%) 1fr;gap:18px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.paper{position:sticky;top:110px;padding:16px;max-height:calc(100vh - 130px);overflow:auto}
+.paper h2{font-size:16px;margin:0 0 6px;line-height:1.4}
+.meta{color:var(--sub);font-size:12px;display:flex;gap:10px;flex-wrap:wrap}
+.meta a{color:var(--accent);text-decoration:none}
+.lbl{font-size:12px;font-weight:600;color:var(--sub);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.orig{border:1px solid var(--line);border-radius:8px;background:#fff;cursor:zoom-in;width:100%;display:block}
+.caption{font-size:13px;color:var(--ink);background:var(--soft);border-radius:8px;padding:8px 10px}
+details summary{cursor:pointer;color:var(--accent);font-size:13px;margin-top:12px}
+.method{white-space:pre-wrap;font-size:12.5px;color:var(--sub);max-height:420px;overflow:auto;border-left:3px solid var(--line);padding-left:10px;margin-top:8px}
+.cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:18px}
+.cand{padding:14px}
+.cand-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.slot{font-weight:700;font-size:15px}
+.who{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--sub)}
+.who.fw{background:#e7f6ef;color:var(--good)}
+.best{margin-left:auto;font-size:13px;color:var(--sub);display:flex;gap:6px;align-items:center;cursor:pointer}
+.fig{width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:zoom-in;display:block;min-height:120px;object-fit:contain;max-height:520px}
+.dims{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;margin-top:12px}
+.dim-n{font-size:13px;font-weight:600}
+.dim-n span{display:block;font-weight:400;font-size:11px;color:var(--sub);max-width:150px;line-height:1.3}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{min-width:34px;border:1px solid var(--line);background:#fff;border-radius:7px;padding:4px 8px;cursor:pointer}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.tg{font-size:11px;color:var(--sub);width:100%;margin-top:4px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 9px;font-size:12px;cursor:pointer}
+.chip.on{background:#fff3e5;border-color:#f0b46a;color:#8a4b00}
+.chip.pos.on{background:#e7f6ef;border-color:#7cc9a5;color:#16704b}
+textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:56px;margin-top:10px;resize:vertical}
+.reveal{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px;font-size:13px}
+.ai{background:var(--soft);border-radius:8px;padding:8px 10px;margin-top:8px}
+.ai b{font-size:12px}
+.ai .sc{color:var(--sub);font-size:12px}
+.ai .act{display:flex;gap:6px;margin-top:6px}
+.ai .act button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:2px 10px;cursor:pointer;font-size:12px}
+.ai .act button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.mtx{font-size:12px;color:var(--sub);margin-top:6px}
+.foot{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.95);border-top:1px solid var(--line);padding:10px 20px;display:flex;gap:10px;align-items:center;z-index:20}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 16px;cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.hint{color:var(--sub);font-size:12.5px}
+.lb{position:fixed;inset:0;background:rgba(15,20,30,.86);display:none;z-index:50;padding:24px;gap:16px}
+.lb.on{display:flex}
+.lb figure{margin:0;flex:1;display:flex;flex-direction:column;min-width:0}
+.lb figcaption{color:#cfd6e4;font-size:13px;margin-bottom:6px}
+.lb img{flex:1;min-height:0;object-fit:contain;background:#fff;border-radius:8px;width:100%}
+.lb .x{position:absolute;top:10px;right:18px;color:#fff;font-size:26px;cursor:pointer;background:none;border:0}
+.sum table{border-collapse:collapse;width:100%;font-size:13px;background:#fff}
+.sum th,.sum td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;white-space:nowrap}
+.sum th{background:var(--soft);font-weight:600}
+.sum h3{margin:22px 0 8px}
+.empty{padding:60px;text-align:center;color:var(--sub)}
+.toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:8px;opacity:0;transition:.2s;z-index:60}
+.toast.on{opacity:1}
+@media (max-width:1100px){.grid{grid-template-columns:1fr}.paper{position:static;max-height:none}.cands{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">figwish 评审台<small>人和 AI 一起打磨审美</small></div>
+    <select id="round"></select>
+    <input id="reviewer" type="text" placeholder="你的名字（评审人）" size="14">
+    <span class="hint" id="progress"></span>
+    <div class="tabs"><button class="tab on" data-tab="review">评审</button><button class="tab" data-tab="sum">汇总</button></div>
+  </div>
+  <div class="pills" id="pills"></div>
+</header>
+<main id="main"><div class="empty">加载中…</div></main>
+<div class="foot" id="foot" style="display:none">
+  <button class="btn pri" id="submit">提交并揭晓</button>
+  <button class="btn" id="next">下一篇 →</button>
+  <button class="btn" id="flag">原图/任务有问题</button>
+  <span class="hint" id="footHint">每张图至少打"总体"分。提交后会显示每张图是谁画的，以及 AI 评审的意见。</span>
+</div>
+<div class="lb" id="lb"><button class="x" id="lbx">×</button></div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+let META, VIEW, cur = 0, tab = 'review', state = {}, revealed = null;
+
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1800); }
+async function api(path, opt) { const r = await fetch(path, opt); const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; }
+
+async function boot() {
+  META = await api('/api/meta');
+  $('#reviewer').value = store.get('fw-reviewer', '');
+  const sel = $('#round');
+  sel.innerHTML = META.rounds.map((r) => `<option value="${esc(r.round)}">${esc(r.round)}（${r.kind === 'regress' ? '回归对比' : '生成'}，${r.ready}/${r.papers} 篇可评）</option>`).join('');
+  const last = store.get('fw-round', '');
+  if (META.rounds.some((r) => r.round === last)) sel.value = last;
+  if (!META.rounds.length) { $('#main').innerHTML = `<div class="empty">还没有可评审的轮次。<br>先运行 <code>figwish lab jobs …</code> 生成图，再 <code>figwish lab collect &lt;轮次&gt;</code>。<br><small>实验数据目录：${esc(META.lab)}</small></div>`; return; }
+  await loadRound();
+}
+
+async function loadRound() {
+  const round = $('#round').value; store.set('fw-round', round);
+  VIEW = await api(`/api/round/${encodeURIComponent(round)}?reviewer=${encodeURIComponent($('#reviewer').value.trim() || 'anon')}`);
+  cur = Math.max(0, VIEW.papers.findIndex((p) => !p.done && !p.rejected));
+  if (cur < 0) cur = 0;
+  render();
+}
+
+function pills() {
+  $('#pills').innerHTML = tab !== 'review' ? '' : VIEW.papers.map((p, i) => `<button class="pill ${i === cur ? 'on' : ''} ${p.done ? 'done' : ''} ${p.rejected ? 'rej' : ''}" data-i="${i}">${i + 1}. ${esc(p.title.slice(0, 28))}</button>`).join('');
+  const done = VIEW.papers.filter((p) => p.done).length;
+  $('#progress').textContent = `已评 ${done}/${VIEW.papers.length} 篇`;
+}
+
+function render() {
+  pills();
+  $('#foot').style.display = tab === 'review' && VIEW.papers.length ? 'flex' : 'none';
+  if (tab === 'sum') return renderSummary();
+  const p = VIEW.papers[cur];
+  if (!p) { $('#main').innerHTML = '<div class="empty">这一轮还没有收集好的图。</div>'; return; }
+  revealed = null;
+  state = {};
+  for (const c of p.candidates) state[c.token] = c.mine ? JSON.parse(JSON.stringify(c.mine)) : { scores: {}, tags: [], comment: '', vsOriginal: null, best: false };
+  const best = p.candidates.find((c) => c.mine?.best);
+  state.__best = best ? best.token : null;
+  const groups = [...new Set(META.tags.map((t) => t.group))];
+  $('#main').innerHTML = `<div class="grid">
+    <aside class="card paper">
+      <h2>${esc(p.title)}</h2>
+      <div class="meta"><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.id)}</a><span>${esc(p.license)}</span><span>${p.split === 'test' ? '留出集' : '训练集'}</span></div>
+      <div class="lbl">原图（参考标准）</div>
+      <img class="orig" src="${esc(p.original)}" data-zoom="${esc(p.original)}" data-cap="原图">
+      <div class="lbl">图注</div>
+      <div class="caption">${esc(p.caption)}</div>
+      <details><summary>方法章节（AI 作图时看到的文字）</summary><div class="method">${esc(p.method)}</div></details>
+      <details><summary>摘要</summary><div class="method">${esc(p.abstract)}</div></details>
+    </aside>
+    <section class="cands">${p.candidates.map((c) => `
+      <div class="card cand" data-t="${c.token}">
+        <div class="cand-h"><span class="slot">图 ${c.slot}</span><span class="who" data-who></span>
+          <label class="best"><input type="radio" name="best" value="${c.token}" ${state.__best === c.token ? 'checked' : ''}> 本篇最佳</label></div>
+        <img class="fig" src="${esc(c.img)}" data-zoom="${esc(c.img)}" data-cap="图 ${c.slot}" loading="lazy">
+        <div class="dims">${META.dims.map((d) => `<div class="dim-n">${esc(d.name)}<span>${esc(d.desc)}</span></div>
+          <div class="seg" data-dim="${d.key}">${[1, 2, 3, 4, 5].map((v) => `<button data-v="${v}" class="${state[c.token].scores[d.key] === v ? 'on' : ''}">${v}</button>`).join('')}</div>`).join('')}
+          <div class="dim-n">对比原图</div>
+          <div class="seg" data-vs>${META.vsOriginal.map((v) => `<button data-v="${v.key}" class="${state[c.token].vsOriginal === v.key ? 'on' : ''}">${esc(v.name)}</button>`).join('')}</div>
+        </div>
+        <div class="tags">${groups.map((g) => `<div class="tg">${esc(g)}</div>` + META.tags.filter((t) => t.group === g).map((t) => `<button class="chip ${g === '优点' ? 'pos' : ''} ${state[c.token].tags.includes(t.key) ? 'on' : ''}" data-tag="${t.key}">${esc(t.name)}</button>`).join('')).join('')}</div>
+        <textarea placeholder="具体意见：哪里不好、应该怎么画（会进入下一轮进化）">${esc(state[c.token].comment)}</textarea>
+        <div class="reveal" data-reveal style="display:none"></div>
+      </div>`).join('')}
+    </section></div>`;
+  if (p.done) doReveal(p);
+}
+
+async function doReveal(p) {
+  revealed = await api(`/api/reveal/${encodeURIComponent(VIEW.round)}/${encodeURIComponent(p.id)}`);
+  showReveal(p);
+}
+
+function showReveal(p) {
+  for (const r of revealed) {
+    const card = document.querySelector(`.cand[data-t="${r.token}"]`);
+    if (!card) continue;
+    const who = card.querySelector('[data-who]');
+    who.textContent = r.candidate; who.classList.toggle('fw', /figwish|@new/.test(r.candidate));
+    const m = r.metrics || {};
+    const box = card.querySelector('[data-reveal]');
+    box.style.display = 'block';
+    box.innerHTML = `<div class="mtx">${m.width ? `${m.width}×${m.height} · 通栏最小字号 ${m.minFontPt ?? '—'}pt · 文字重叠 ${m.textOverlaps}` : ''}${m.figwish ? ` · figwish 检查 ${m.figwish.pass ? '通过' : '未通过'}` : ''}</div>
+      ${r.notes ? `<details><summary>作图 Agent 的自述</summary><div class="method">${esc(r.notes)}</div></details>` : ''}
+      ${r.ai.length ? r.ai.map((a) => `<div class="ai"><b>${esc(a.reviewer)}</b> <span class="sc">总体 ${a.scores.overall ?? '—'} · 忠实 ${a.scores.faithful ?? '—'} · 清晰 ${a.scores.clarity ?? '—'} · 美观 ${a.scores.aesthetic ?? '—'}${a.best ? ' · 选为最佳' : ''}</span>
+        <div>${esc(a.comment)}</div>${a.tags.length ? `<div class="sc">${a.tags.map((t) => esc((META.tags.find((x) => x.key === t) || {}).name || t)).join('、')}</div>` : ''}
+        <div class="act" data-ai="${esc(a.reviewer)}" data-cand="${esc(r.candidate)}"><span class="sc">这条 AI 意见：</span>${['agree', 'partial', 'disagree'].map((k) => `<button data-agree="${k}" class="${a.calib === k ? 'on' : ''}">${{ agree: '同意', partial: '部分同意', disagree: '不同意' }[k]}</button>`).join('')}</div></div>`).join('') : '<div class="hint">这张图还没有 AI 评审意见。</div>'}`;
+  }
+}
+
+function renderSummary() {
+  $('#main').innerHTML = '<div class="empty">汇总中…</div>';
+  api(`/api/summary/${encodeURIComponent(VIEW.round)}`).then(({ summary: s }) => {
+    const f = (x) => (x == null ? '—' : x);
+    $('#main').innerHTML = `<div class="sum card" style="padding:18px">
+      <div class="hint">人 ${s.counts.human} 条 · AI ${s.counts.ai} 条 · 评审者：${esc(s.counts.reviewers.join('、') || '无')}</div>
+      <h3>各候选</h3>
+      <div style="overflow-x:auto"><table><tr><th>候选</th><th>人·总体 (n)</th><th>AI·总体 (n)</th><th>胜率 人/AI</th><th>忠实 人/AI</th><th>清晰 人/AI</th><th>美观 人/AI</th><th>对比原图(人) 差/近/不差</th><th>最小字号</th><th>文字重叠</th></tr>
+      ${s.candidates.map((c) => `<tr><td><b>${esc(c.candidate)}</b></td><td>${f(c.human.overall)} (${c.human.n})</td><td>${f(c.ai.overall)} (${c.ai.n})</td><td>${f(c.human.winRate)} / ${f(c.ai.winRate)}</td><td>${f(c.human.faithful)} / ${f(c.ai.faithful)}</td><td>${f(c.human.clarity)} / ${f(c.ai.clarity)}</td><td>${f(c.human.aesthetic)} / ${f(c.ai.aesthetic)}</td><td>${c.human.vsOriginal.worse}/${c.human.vsOriginal.close}/${c.human.vsOriginal.better}</td><td>${f(c.metrics.minFontPt)}pt</td><td>${f(c.metrics.textOverlaps)}</td></tr>`).join('')}</table></div>
+      <h3>接入 figwish 的提升（同 Agent 同论文：figwish − 裸跑，总体分）</h3>
+      <table><tr><th>Agent</th><th>人</th><th>AI</th></tr>${Object.entries(s.lift).map(([a, v]) => `<tr><td>${esc(a)}</td><td>${f(v.human.delta)} (${v.human.n})</td><td>${f(v.ai.delta)} (${v.ai.n})</td></tr>`).join('') || '<tr><td colspan=3>暂无</td></tr>'}</table>
+      <h3>高频问题（人的意见权重 ×2）</h3>
+      ${Object.entries(s.topTags).map(([k, v]) => `<p><b>${esc(k)}</b>：${v.slice(0, 10).map((t) => `${esc(t.name)}×${t.weight}`).join('，')}</p>`).join('') || '<p class="hint">暂无</p>'}
+      <h3>人与 AI 的一致性</h3>
+      <p>两两排序一致率 <b>${f(s.agreement.rate)}</b>（${s.agreement.pairs} 对）· 同一张图总体分平均差 ${f(s.agreement.meanAbsDiff)} · 人对 AI 意见：同意 ${s.calibration.agree} / 不同意 ${s.calibration.disagree}</p>
+      <p class="hint">一致率越高，越可以放心让 AI 评审替人做大规模回归；一致率低时，进化必须以人的意见为准。</p></div>`;
+  }).catch((e) => { $('#main').innerHTML = `<div class="empty">${esc(e.message)}</div>`; });
+}
+
+document.addEventListener('click', async (e) => {
+  const t = e.target;
+  if (t.matches('.tab')) { tab = t.dataset.tab; document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === t)); render(); return; }
+  if (t.matches('.pill')) { cur = +t.dataset.i; render(); window.scrollTo(0, 0); return; }
+  if (t.dataset.zoom) return zoom(t);
+  const card = t.closest('.cand');
+  if (card && t.matches('.seg button')) {
+    const st = state[card.dataset.t], seg = t.parentElement;
+    if (seg.dataset.dim) st.scores[seg.dataset.dim] = +t.dataset.v; else st.vsOriginal = t.dataset.v;
+    seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === t));
+    return;
+  }
+  if (card && t.matches('.chip')) {
+    const st = state[card.dataset.t], k = t.dataset.tag;
+    st.tags = st.tags.includes(k) ? st.tags.filter((x) => x !== k) : [...st.tags, k];
+    t.classList.toggle('on'); return;
+  }
+  if (t.dataset.agree) {
+    const box = t.closest('.act'), p = VIEW.papers[cur];
+    await api('/api/calibrate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ round: VIEW.round, paper: p.id, candidate: box.dataset.cand, aiReviewer: box.dataset.ai, agree: t.dataset.agree, reviewer: $('#reviewer').value.trim() }) });
+    box.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === t)); toast('已记录'); return;
+  }
+});
+document.addEventListener('change', (e) => { if (e.target.name === 'best') state.__best = e.target.value; });
+document.addEventListener('input', (e) => { const card = e.target.closest('.cand'); if (card && e.target.matches('textarea')) state[card.dataset.t].comment = e.target.value; });
+
+function zoom(img) {
+  const lb = $('#lb'); const p = VIEW.papers[cur];
+  const isOrig = img.dataset.cap === '原图';
+  lb.innerHTML = `<button class="x" id="lbx">×</button>${isOrig ? '' : `<figure><figcaption>原图</figcaption><img src="${esc(p.original)}"></figure>`}<figure><figcaption>${esc(img.dataset.cap)}</figcaption><img src="${esc(img.dataset.zoom)}"></figure>`;
+  lb.classList.add('on');
+}
+$('#lb').addEventListener('click', (e) => { if (e.target.id === 'lbx' || e.target.id === 'lb') $('#lb').classList.remove('on'); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#lb').classList.remove('on'); });
+
+$('#submit').onclick = async () => {
+  const reviewer = $('#reviewer').value.trim();
+  if (!reviewer) { toast('先在右上角填你的名字'); $('#reviewer').focus(); return; }
+  const p = VIEW.papers[cur];
+  const missing = p.candidates.filter((c) => !state[c.token].scores.overall);
+  if (missing.length) { toast(`图 ${missing.map((c) => c.slot).join('、')} 还没打"总体"分`); return; }
+  const items = p.candidates.map((c) => ({ token: c.token, ...state[c.token] }));
+  const r = await api('/api/review', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ round: VIEW.round, paper: p.id, reviewer, items, best: state.__best }) });
+  p.done = true; p.candidates.forEach((c) => { c.mine = { ...state[c.token], best: state.__best === c.token }; });
+  revealed = r.reveal; showReveal(p); pills(); toast(`已保存 ${r.saved} 条`);
+};
+$('#next').onclick = () => { if (cur < VIEW.papers.length - 1) { cur++; render(); window.scrollTo(0, 0); } else toast('已经是最后一篇'); };
+$('#flag').onclick = async () => {
+  const reason = prompt('这篇有什么问题？（例如：原图不是方法框架图 / 方法文字抽取错了）');
+  if (!reason) return;
+  const reject = confirm('要把这篇从语料中剔除吗？（以后的轮次不再使用）');
+  const p = VIEW.papers[cur];
+  await api('/api/flag', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ round: VIEW.round, paper: p.id, reason, reject, reviewer: $('#reviewer').value.trim() }) });
+  if (reject) p.rejected = true; pills(); toast('已记录');
+};
+$('#round').onchange = loadRound;
+$('#reviewer').onchange = () => { store.set('fw-reviewer', $('#reviewer').value.trim()); loadRound(); };
+boot().catch((e) => { $('#main').innerHTML = `<div class="empty">${esc(e.message)}</div>`; });
+</script>
+</body>
+</html>
