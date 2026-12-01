@@ -45,6 +45,7 @@ ${list}
    ${figwishCmd} render intent.json -o . --name figure --png
    读输出和 figure.report.json，**只改 intent.json**，重新 render，直到通过或已经改了 5 轮。最后打开 figure.png 亲眼看一遍。
 4. 文件夹里最终要有：intent.json、figure.svg、figure.png、figure.report.json。永远不要手改 figure.svg。
+5. 需要真实照片时可以用 \`${figwishCmd} asset find "<英文描述>" -o assets\` 下载开放许可图片（这是唯一允许的联网操作），绝不能去找这篇论文的原图。
 ` + tail;
 }
 

@@ -1,0 +1,1526 @@
+{
+ "color": {
+  "person": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Person/Default/Flat/person_flat_default.svg",
+   "license": "MIT"
+  },
+  "man": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Man/Default/Flat/man_flat_default.svg",
+   "license": "MIT"
+  },
+  "woman": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Woman/Default/Flat/woman_flat_default.svg",
+   "license": "MIT"
+  },
+  "user": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Bust in silhouette/Flat/bust_in_silhouette_flat.svg",
+   "license": "MIT"
+  },
+  "users": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Busts in silhouette/Flat/busts_in_silhouette_flat.svg",
+   "license": "MIT"
+  },
+  "speaking-head": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Speaking head/Flat/speaking_head_flat.svg",
+   "license": "MIT"
+  },
+  "raising-hand": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Person raising hand/Default/Flat/person_raising_hand_flat_default.svg",
+   "license": "MIT"
+  },
+  "technologist": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Woman technologist/Default/Flat/woman_technologist_flat_default.svg",
+   "license": "MIT"
+  },
+  "scientist": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Woman scientist/Default/Flat/woman_scientist_flat_default.svg",
+   "license": "MIT"
+  },
+  "teacher": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Woman teacher/Default/Flat/woman_teacher_flat_default.svg",
+   "license": "MIT"
+  },
+  "student": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Woman student/Default/Flat/woman_student_flat_default.svg",
+   "license": "MIT"
+  },
+  "office-worker": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Man office worker/Default/Flat/man_office_worker_flat_default.svg",
+   "license": "MIT"
+  },
+  "doctor": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Health worker/Default/Flat/health_worker_flat_default.svg",
+   "license": "MIT"
+  },
+  "worker": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Factory worker/Default/Flat/factory_worker_flat_default.svg",
+   "license": "MIT"
+  },
+  "farmer": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Farmer/Default/Flat/farmer_flat_default.svg",
+   "license": "MIT"
+  },
+  "detective": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Detective/Default/Flat/detective_flat_default.svg",
+   "license": "MIT"
+  },
+  "walking": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Person walking facing right/Default/Flat/person_walking_facing_right_flat_default.svg",
+   "license": "MIT"
+  },
+  "running": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Person running facing right/Default/Flat/person_running_facing_right_flat_default.svg",
+   "license": "MIT"
+  },
+  "thumbs-up": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Thumbs up/Default/Flat/thumbs_up_flat_default.svg",
+   "license": "MIT"
+  },
+  "thumbs-down": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Thumbs down/Default/Flat/thumbs_down_flat_default.svg",
+   "license": "MIT"
+  },
+  "writing": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Writing hand/Default/Flat/writing_hand_flat_default.svg",
+   "license": "MIT"
+  },
+  "pointing": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Backhand index pointing right/Default/Flat/backhand_index_pointing_right_flat_default.svg",
+   "license": "MIT"
+  },
+  "robot": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Robot/Flat/robot_flat.svg",
+   "license": "MIT"
+  },
+  "robot-arm": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Mechanical arm/Flat/mechanical_arm_flat.svg",
+   "license": "MIT"
+  },
+  "robot-leg": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Mechanical leg/Flat/mechanical_leg_flat.svg",
+   "license": "MIT"
+  },
+  "brain": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Brain/Flat/brain_flat.svg",
+   "license": "MIT"
+  },
+  "document": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Page facing up/Flat/page_facing_up_flat.svg",
+   "license": "MIT"
+  },
+  "page": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Page with curl/Flat/page_with_curl_flat.svg",
+   "license": "MIT"
+  },
+  "memo": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Memo/Flat/memo_flat.svg",
+   "license": "MIT"
+  },
+  "scroll": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Scroll/Flat/scroll_flat.svg",
+   "license": "MIT"
+  },
+  "book": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Open book/Flat/open_book_flat.svg",
+   "license": "MIT"
+  },
+  "books": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Books/Flat/books_flat.svg",
+   "license": "MIT"
+  },
+  "notebook": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Notebook/Flat/notebook_flat.svg",
+   "license": "MIT"
+  },
+  "ledger": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Ledger/Flat/ledger_flat.svg",
+   "license": "MIT"
+  },
+  "clipboard": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Clipboard/Flat/clipboard_flat.svg",
+   "license": "MIT"
+  },
+  "folder": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/File folder/Flat/file_folder_flat.svg",
+   "license": "MIT"
+  },
+  "open-folder": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Open file folder/Flat/open_file_folder_flat.svg",
+   "license": "MIT"
+  },
+  "file-cabinet": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/File cabinet/Flat/file_cabinet_flat.svg",
+   "license": "MIT"
+  },
+  "card-box": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Card file box/Flat/card_file_box_flat.svg",
+   "license": "MIT"
+  },
+  "index-dividers": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Card index dividers/Flat/card_index_dividers_flat.svg",
+   "license": "MIT"
+  },
+  "bookmark": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Bookmark tabs/Flat/bookmark_tabs_flat.svg",
+   "license": "MIT"
+  },
+  "notepad": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Spiral notepad/Flat/spiral_notepad_flat.svg",
+   "license": "MIT"
+  },
+  "label": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Label/Flat/label_flat.svg",
+   "license": "MIT"
+  },
+  "package": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Package/Flat/package_flat.svg",
+   "license": "MIT"
+  },
+  "bar-chart": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Bar chart/Flat/bar_chart_flat.svg",
+   "license": "MIT"
+  },
+  "chart-up": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Chart increasing/Flat/chart_increasing_flat.svg",
+   "license": "MIT"
+  },
+  "chart-down": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Chart decreasing/Flat/chart_decreasing_flat.svg",
+   "license": "MIT"
+  },
+  "abacus": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Abacus/Flat/abacus_flat.svg",
+   "license": "MIT"
+  },
+  "letters": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Input latin letters/Flat/input_latin_letters_flat.svg",
+   "license": "MIT"
+  },
+  "numbers": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Input numbers/Flat/input_numbers_flat.svg",
+   "license": "MIT"
+  },
+  "symbols": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Input symbols/Flat/input_symbols_flat.svg",
+   "license": "MIT"
+  },
+  "floppy-disk": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Floppy disk/Flat/floppy_disk_flat.svg",
+   "license": "MIT"
+  },
+  "disk": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Computer disk/Flat/computer_disk_flat.svg",
+   "license": "MIT"
+  },
+  "dvd": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Optical disk/Flat/optical_disk_flat.svg",
+   "license": "MIT"
+  },
+  "image": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Framed picture/Flat/framed_picture_flat.svg",
+   "license": "MIT"
+  },
+  "camera": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Camera/Flat/camera_flat.svg",
+   "license": "MIT"
+  },
+  "camera-flash": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Camera with flash/Flat/camera_with_flash_flat.svg",
+   "license": "MIT"
+  },
+  "video-camera": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Video camera/Flat/video_camera_flat.svg",
+   "license": "MIT"
+  },
+  "movie-camera": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Movie camera/Flat/movie_camera_flat.svg",
+   "license": "MIT"
+  },
+  "film": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Film frames/Flat/film_frames_flat.svg",
+   "license": "MIT"
+  },
+  "clapper": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Clapper board/Flat/clapper_board_flat.svg",
+   "license": "MIT"
+  },
+  "microphone": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Microphone/Flat/microphone_flat.svg",
+   "license": "MIT"
+  },
+  "studio-mic": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Studio microphone/Flat/studio_microphone_flat.svg",
+   "license": "MIT"
+  },
+  "speaker": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Speaker high volume/Flat/speaker_high_volume_flat.svg",
+   "license": "MIT"
+  },
+  "headphone": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Headphone/Flat/headphone_flat.svg",
+   "license": "MIT"
+  },
+  "music": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Musical notes/Flat/musical_notes_flat.svg",
+   "license": "MIT"
+  },
+  "eye": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Eye/Flat/eye_flat.svg",
+   "license": "MIT"
+  },
+  "ear": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Ear/Default/Flat/ear_flat_default.svg",
+   "license": "MIT"
+  },
+  "television": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Television/Flat/television_flat.svg",
+   "license": "MIT"
+  },
+  "palette": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Artist palette/Flat/artist_palette_flat.svg",
+   "license": "MIT"
+  },
+  "paintbrush": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Paintbrush/Flat/paintbrush_flat.svg",
+   "license": "MIT"
+  },
+  "speech": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Speech balloon/Flat/speech_balloon_flat.svg",
+   "license": "MIT"
+  },
+  "thought": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Thought balloon/Flat/thought_balloon_flat.svg",
+   "license": "MIT"
+  },
+  "anger-bubble": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Right anger bubble/Flat/right_anger_bubble_flat.svg",
+   "license": "MIT"
+  },
+  "question": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Red question mark/Flat/red_question_mark_flat.svg",
+   "license": "MIT"
+  },
+  "idea": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Light bulb/Flat/light_bulb_flat.svg",
+   "license": "MIT"
+  },
+  "sparkles": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Sparkles/Flat/sparkles_flat.svg",
+   "license": "MIT"
+  },
+  "star": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Star/Flat/star_flat.svg",
+   "license": "MIT"
+  },
+  "glowing-star": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Glowing star/Flat/glowing_star_flat.svg",
+   "license": "MIT"
+  },
+  "target": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Bullseye/Flat/bullseye_flat.svg",
+   "license": "MIT"
+  },
+  "trophy": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Trophy/Flat/trophy_flat.svg",
+   "license": "MIT"
+  },
+  "puzzle": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Puzzle piece/Flat/puzzle_piece_flat.svg",
+   "license": "MIT"
+  },
+  "dice": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Game die/Flat/game_die_flat.svg",
+   "license": "MIT"
+  },
+  "joystick": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Joystick/Flat/joystick_flat.svg",
+   "license": "MIT"
+  },
+  "video-game": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Video game/Flat/video_game_flat.svg",
+   "license": "MIT"
+  },
+  "check": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Check mark button/Flat/check_mark_button_flat.svg",
+   "license": "MIT"
+  },
+  "cross": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Cross mark/Flat/cross_mark_flat.svg",
+   "license": "MIT"
+  },
+  "warning": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Warning/Flat/warning_flat.svg",
+   "license": "MIT"
+  },
+  "no-entry": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/No entry/Flat/no_entry_flat.svg",
+   "license": "MIT"
+  },
+  "prohibited": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Prohibited/Flat/prohibited_flat.svg",
+   "license": "MIT"
+  },
+  "stop-sign": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Stop sign/Flat/stop_sign_flat.svg",
+   "license": "MIT"
+  },
+  "repeat": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Repeat button/Flat/repeat_button_flat.svg",
+   "license": "MIT"
+  },
+  "shuffle": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Shuffle tracks button/Flat/shuffle_tracks_button_flat.svg",
+   "license": "MIT"
+  },
+  "refresh": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Counterclockwise arrows button/Flat/counterclockwise_arrows_button_flat.svg",
+   "license": "MIT"
+  },
+  "recycle": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Recycling symbol/Flat/recycling_symbol_flat.svg",
+   "license": "MIT"
+  },
+  "balance": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Balance scale/Flat/balance_scale_flat.svg",
+   "license": "MIT"
+  },
+  "hourglass": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Hourglass done/Flat/hourglass_done_flat.svg",
+   "license": "MIT"
+  },
+  "stopwatch": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Stopwatch/Flat/stopwatch_flat.svg",
+   "license": "MIT"
+  },
+  "timer": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Timer clock/Flat/timer_clock_flat.svg",
+   "license": "MIT"
+  },
+  "bell": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Bell/Flat/bell_flat.svg",
+   "license": "MIT"
+  },
+  "laptop": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Laptop/Flat/laptop_flat.svg",
+   "license": "MIT"
+  },
+  "desktop": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Desktop computer/Flat/desktop_computer_flat.svg",
+   "license": "MIT"
+  },
+  "phone": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Mobile phone/Flat/mobile_phone_flat.svg",
+   "license": "MIT"
+  },
+  "keyboard": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Keyboard/Flat/keyboard_flat.svg",
+   "license": "MIT"
+  },
+  "mouse": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Computer mouse/Flat/computer_mouse_flat.svg",
+   "license": "MIT"
+  },
+  "gear": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Gear/Flat/gear_flat.svg",
+   "license": "MIT"
+  },
+  "tools": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Hammer and wrench/Flat/hammer_and_wrench_flat.svg",
+   "license": "MIT"
+  },
+  "wrench": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Wrench/Flat/wrench_flat.svg",
+   "license": "MIT"
+  },
+  "toolbox": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Toolbox/Flat/toolbox_flat.svg",
+   "license": "MIT"
+  },
+  "nut-bolt": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Nut and bolt/Flat/nut_and_bolt_flat.svg",
+   "license": "MIT"
+  },
+  "ruler": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Straight ruler/Flat/straight_ruler_flat.svg",
+   "license": "MIT"
+  },
+  "triangle-ruler": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Triangular ruler/Flat/triangular_ruler_flat.svg",
+   "license": "MIT"
+  },
+  "link": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Link/Flat/link_flat.svg",
+   "license": "MIT"
+  },
+  "lock": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Locked/Flat/locked_flat.svg",
+   "license": "MIT"
+  },
+  "key": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Key/Flat/key_flat.svg",
+   "license": "MIT"
+  },
+  "shield": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Shield/Flat/shield_flat.svg",
+   "license": "MIT"
+  },
+  "magnet": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Magnet/Flat/magnet_flat.svg",
+   "license": "MIT"
+  },
+  "battery": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Battery/Flat/battery_flat.svg",
+   "license": "MIT"
+  },
+  "plug": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Electric plug/Flat/electric_plug_flat.svg",
+   "license": "MIT"
+  },
+  "lightning": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/High voltage/Flat/high_voltage_flat.svg",
+   "license": "MIT"
+  },
+  "globe": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Globe with meridians/Flat/globe_with_meridians_flat.svg",
+   "license": "MIT"
+  },
+  "antenna": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Antenna bars/Flat/antenna_bars_flat.svg",
+   "license": "MIT"
+  },
+  "satellite-dish": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Satellite antenna/Flat/satellite_antenna_flat.svg",
+   "license": "MIT"
+  },
+  "satellite": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Satellite/Flat/satellite_flat.svg",
+   "license": "MIT"
+  },
+  "cloud": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Cloud/Flat/cloud_flat.svg",
+   "license": "MIT"
+  },
+  "fire": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Fire/Flat/fire_flat.svg",
+   "license": "MIT"
+  },
+  "snowflake": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Snowflake/Flat/snowflake_flat.svg",
+   "license": "MIT"
+  },
+  "droplet": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Droplet/Flat/droplet_flat.svg",
+   "license": "MIT"
+  },
+  "wave": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Water wave/Flat/water_wave_flat.svg",
+   "license": "MIT"
+  },
+  "sun": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Sun/Flat/sun_flat.svg",
+   "license": "MIT"
+  },
+  "pin": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Round pushpin/Flat/round_pushpin_flat.svg",
+   "license": "MIT"
+  },
+  "pushpin": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Pushpin/Flat/pushpin_flat.svg",
+   "license": "MIT"
+  },
+  "atom": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Atom symbol/Flat/atom_symbol_flat.svg",
+   "license": "MIT"
+  },
+  "dna": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Dna/Flat/dna_flat.svg",
+   "license": "MIT"
+  },
+  "microscope": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Microscope/Flat/microscope_flat.svg",
+   "license": "MIT"
+  },
+  "telescope": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Telescope/Flat/telescope_flat.svg",
+   "license": "MIT"
+  },
+  "test-tube": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Test tube/Flat/test_tube_flat.svg",
+   "license": "MIT"
+  },
+  "petri-dish": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Petri dish/Flat/petri_dish_flat.svg",
+   "license": "MIT"
+  },
+  "alembic": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Alembic/Flat/alembic_flat.svg",
+   "license": "MIT"
+  },
+  "pill": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Pill/Flat/pill_flat.svg",
+   "license": "MIT"
+  },
+  "syringe": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Syringe/Flat/syringe_flat.svg",
+   "license": "MIT"
+  },
+  "stethoscope": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Stethoscope/Flat/stethoscope_flat.svg",
+   "license": "MIT"
+  },
+  "xray": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/X-ray/Flat/x-ray_flat.svg",
+   "license": "MIT"
+  },
+  "thermometer": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Thermometer/Flat/thermometer_flat.svg",
+   "license": "MIT"
+  },
+  "lungs": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Lungs/Flat/lungs_flat.svg",
+   "license": "MIT"
+  },
+  "heart": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Anatomical heart/Flat/anatomical_heart_flat.svg",
+   "license": "MIT"
+  },
+  "tooth": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Tooth/Flat/tooth_flat.svg",
+   "license": "MIT"
+  },
+  "bone": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Bone/Flat/bone_flat.svg",
+   "license": "MIT"
+  },
+  "footprints": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Footprints/Flat/footprints_flat.svg",
+   "license": "MIT"
+  },
+  "graduation-cap": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Graduation cap/Flat/graduation_cap_flat.svg",
+   "license": "MIT"
+  },
+  "car": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Automobile/Flat/automobile_flat.svg",
+   "license": "MIT"
+  },
+  "car-front": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Oncoming automobile/Flat/oncoming_automobile_flat.svg",
+   "license": "MIT"
+  },
+  "truck": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Delivery truck/Flat/delivery_truck_flat.svg",
+   "license": "MIT"
+  },
+  "helicopter": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Helicopter/Flat/helicopter_flat.svg",
+   "license": "MIT"
+  },
+  "traffic-light": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Vertical traffic light/Flat/vertical_traffic_light_flat.svg",
+   "license": "MIT"
+  },
+  "road": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Motorway/Flat/motorway_flat.svg",
+   "license": "MIT"
+  },
+  "railway": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Railway track/Flat/railway_track_flat.svg",
+   "license": "MIT"
+  },
+  "city": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Cityscape/Flat/cityscape_flat.svg",
+   "license": "MIT"
+  },
+  "building": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Office building/Flat/office_building_flat.svg",
+   "license": "MIT"
+  },
+  "house": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/House/Flat/house_flat.svg",
+   "license": "MIT"
+  },
+  "bank": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Bank/Flat/bank_flat.svg",
+   "license": "MIT"
+  },
+  "shopping-cart": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Shopping cart/Flat/shopping_cart_flat.svg",
+   "license": "MIT"
+  },
+  "money": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Money bag/Flat/money_bag_flat.svg",
+   "license": "MIT"
+  },
+  "map": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/World map/Flat/world_map_flat.svg",
+   "license": "MIT"
+  },
+  "mountain": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Mountain/Flat/mountain_flat.svg",
+   "license": "MIT"
+  },
+  "snow-mountain": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Snow-capped mountain/Flat/snow-capped_mountain_flat.svg",
+   "license": "MIT"
+  },
+  "landscape": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/Sunrise over mountains/Flat/sunrise_over_mountains_flat.svg",
+   "license": "MIT"
+  },
+  "park": {
+   "source": "Fluent UI Emoji",
+   "path": "assets/National park/Flat/national_park_flat.svg",
+   "license": "MIT"
+  }
+ },
+ "line": {
+  "database": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/database.svg",
+   "license": "MIT"
+  },
+  "server": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/server.svg",
+   "license": "MIT"
+  },
+  "cpu": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/cpu.svg",
+   "license": "MIT"
+  },
+  "stack-2": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/stack-2.svg",
+   "license": "MIT"
+  },
+  "stack-3": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/stack-3.svg",
+   "license": "MIT"
+  },
+  "layers-subtract": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/layers-subtract.svg",
+   "license": "MIT"
+  },
+  "box": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/box.svg",
+   "license": "MIT"
+  },
+  "cube": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/cube.svg",
+   "license": "MIT"
+  },
+  "cube-3d-sphere": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/cube-3d-sphere.svg",
+   "license": "MIT"
+  },
+  "cylinder": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/cylinder.svg",
+   "license": "MIT"
+  },
+  "vector": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/vector.svg",
+   "license": "MIT"
+  },
+  "vector-triangle": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/vector-triangle.svg",
+   "license": "MIT"
+  },
+  "grid-dots": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/grid-dots.svg",
+   "license": "MIT"
+  },
+  "table": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/table.svg",
+   "license": "MIT"
+  },
+  "filter": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/filter.svg",
+   "license": "MIT"
+  },
+  "adjustments": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/adjustments.svg",
+   "license": "MIT"
+  },
+  "chart-dots": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/chart-dots.svg",
+   "license": "MIT"
+  },
+  "chart-line": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/chart-line.svg",
+   "license": "MIT"
+  },
+  "chart-bar": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/chart-bar.svg",
+   "license": "MIT"
+  },
+  "chart-scatter": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/chart-scatter.svg",
+   "license": "MIT"
+  },
+  "chart-histogram": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/chart-histogram.svg",
+   "license": "MIT"
+  },
+  "binary-tree": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/binary-tree.svg",
+   "license": "MIT"
+  },
+  "binary-tree-2": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/binary-tree-2.svg",
+   "license": "MIT"
+  },
+  "hierarchy": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/hierarchy.svg",
+   "license": "MIT"
+  },
+  "hierarchy-2": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/hierarchy-2.svg",
+   "license": "MIT"
+  },
+  "sitemap": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/sitemap.svg",
+   "license": "MIT"
+  },
+  "affiliate": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/affiliate.svg",
+   "license": "MIT"
+  },
+  "topology-star-3": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/topology-star-3.svg",
+   "license": "MIT"
+  },
+  "network": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/network.svg",
+   "license": "MIT"
+  },
+  "route": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/route.svg",
+   "license": "MIT"
+  },
+  "git-merge": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/git-merge.svg",
+   "license": "MIT"
+  },
+  "git-branch": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/git-branch.svg",
+   "license": "MIT"
+  },
+  "arrows-split": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/arrows-split.svg",
+   "license": "MIT"
+  },
+  "arrows-join": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/arrows-join.svg",
+   "license": "MIT"
+  },
+  "arrows-shuffle": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/arrows-shuffle.svg",
+   "license": "MIT"
+  },
+  "arrow-loop-right": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/arrow-loop-right.svg",
+   "license": "MIT"
+  },
+  "refresh": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/refresh.svg",
+   "license": "MIT"
+  },
+  "repeat": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/repeat.svg",
+   "license": "MIT"
+  },
+  "search": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/search.svg",
+   "license": "MIT"
+  },
+  "zoom-scan": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/zoom-scan.svg",
+   "license": "MIT"
+  },
+  "scan": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/scan.svg",
+   "license": "MIT"
+  },
+  "focus-2": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/focus-2.svg",
+   "license": "MIT"
+  },
+  "eye": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/eye.svg",
+   "license": "MIT"
+  },
+  "photo": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/photo.svg",
+   "license": "MIT"
+  },
+  "photo-scan": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/photo-scan.svg",
+   "license": "MIT"
+  },
+  "video": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/video.svg",
+   "license": "MIT"
+  },
+  "movie": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/movie.svg",
+   "license": "MIT"
+  },
+  "microphone": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/microphone.svg",
+   "license": "MIT"
+  },
+  "wave-sine": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/wave-sine.svg",
+   "license": "MIT"
+  },
+  "wave-square": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/wave-square.svg",
+   "license": "MIT"
+  },
+  "volume": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/volume.svg",
+   "license": "MIT"
+  },
+  "file-text": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/file-text.svg",
+   "license": "MIT"
+  },
+  "file-code": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/file-code.svg",
+   "license": "MIT"
+  },
+  "code": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/code.svg",
+   "license": "MIT"
+  },
+  "braces": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/braces.svg",
+   "license": "MIT"
+  },
+  "brackets": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/brackets.svg",
+   "license": "MIT"
+  },
+  "terminal-2": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/terminal-2.svg",
+   "license": "MIT"
+  },
+  "message": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/message.svg",
+   "license": "MIT"
+  },
+  "messages": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/messages.svg",
+   "license": "MIT"
+  },
+  "message-chatbot": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/message-chatbot.svg",
+   "license": "MIT"
+  },
+  "robot": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/robot.svg",
+   "license": "MIT"
+  },
+  "brain": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/brain.svg",
+   "license": "MIT"
+  },
+  "bulb": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/bulb.svg",
+   "license": "MIT"
+  },
+  "sparkles": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/sparkles.svg",
+   "license": "MIT"
+  },
+  "wand": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/wand.svg",
+   "license": "MIT"
+  },
+  "math-function": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/math-function.svg",
+   "license": "MIT"
+  },
+  "math": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/math.svg",
+   "license": "MIT"
+  },
+  "sum": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/sum.svg",
+   "license": "MIT"
+  },
+  "percentage": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/percentage.svg",
+   "license": "MIT"
+  },
+  "scale": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/scale.svg",
+   "license": "MIT"
+  },
+  "target": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/target.svg",
+   "license": "MIT"
+  },
+  "trophy": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/trophy.svg",
+   "license": "MIT"
+  },
+  "checks": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/checks.svg",
+   "license": "MIT"
+  },
+  "circle-check": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/circle-check.svg",
+   "license": "MIT"
+  },
+  "circle-x": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/circle-x.svg",
+   "license": "MIT"
+  },
+  "alert-triangle": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/alert-triangle.svg",
+   "license": "MIT"
+  },
+  "lock": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/lock.svg",
+   "license": "MIT"
+  },
+  "key": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/key.svg",
+   "license": "MIT"
+  },
+  "shield-check": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/shield-check.svg",
+   "license": "MIT"
+  },
+  "user": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/user.svg",
+   "license": "MIT"
+  },
+  "users": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/users.svg",
+   "license": "MIT"
+  },
+  "world": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/world.svg",
+   "license": "MIT"
+  },
+  "map-pin": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/map-pin.svg",
+   "license": "MIT"
+  },
+  "map": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/map.svg",
+   "license": "MIT"
+  },
+  "car": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/car.svg",
+   "license": "MIT"
+  },
+  "drone": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/drone.svg",
+   "license": "MIT"
+  },
+  "building": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/building.svg",
+   "license": "MIT"
+  },
+  "home": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/home.svg",
+   "license": "MIT"
+  },
+  "tree": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/tree.svg",
+   "license": "MIT"
+  },
+  "mountain": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/mountain.svg",
+   "license": "MIT"
+  },
+  "sun": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/sun.svg",
+   "license": "MIT"
+  },
+  "cloud": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/cloud.svg",
+   "license": "MIT"
+  },
+  "flame": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/flame.svg",
+   "license": "MIT"
+  },
+  "snowflake": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/snowflake.svg",
+   "license": "MIT"
+  },
+  "atom": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/atom.svg",
+   "license": "MIT"
+  },
+  "dna": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/dna.svg",
+   "license": "MIT"
+  },
+  "microscope": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/microscope.svg",
+   "license": "MIT"
+  },
+  "heartbeat": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/heartbeat.svg",
+   "license": "MIT"
+  },
+  "clock": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/clock.svg",
+   "license": "MIT"
+  },
+  "hourglass": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/hourglass.svg",
+   "license": "MIT"
+  },
+  "calendar": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/calendar.svg",
+   "license": "MIT"
+  },
+  "settings": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/settings.svg",
+   "license": "MIT"
+  },
+  "tool": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/tool.svg",
+   "license": "MIT"
+  },
+  "puzzle": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/puzzle.svg",
+   "license": "MIT"
+  },
+  "link": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/link.svg",
+   "license": "MIT"
+  },
+  "plug": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/plug.svg",
+   "license": "MIT"
+  },
+  "bolt": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/bolt.svg",
+   "license": "MIT"
+  },
+  "battery": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/battery.svg",
+   "license": "MIT"
+  },
+  "device-desktop": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/device-desktop.svg",
+   "license": "MIT"
+  },
+  "device-laptop": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/device-laptop.svg",
+   "license": "MIT"
+  },
+  "device-mobile": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/device-mobile.svg",
+   "license": "MIT"
+  },
+  "world-www": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/world-www.svg",
+   "license": "MIT"
+  },
+  "api": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/api.svg",
+   "license": "MIT"
+  },
+  "cloud-computing": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/cloud-computing.svg",
+   "license": "MIT"
+  },
+  "tournament": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/tournament.svg",
+   "license": "MIT"
+  },
+  "list-details": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/list-details.svg",
+   "license": "MIT"
+  },
+  "list-numbers": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/list-numbers.svg",
+   "license": "MIT"
+  },
+  "layout-grid": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/layout-grid.svg",
+   "license": "MIT"
+  },
+  "components": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/components.svg",
+   "license": "MIT"
+  },
+  "shape": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/shape.svg",
+   "license": "MIT"
+  },
+  "polygon": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/polygon.svg",
+   "license": "MIT"
+  },
+  "point": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/point.svg",
+   "license": "MIT"
+  },
+  "line": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/line.svg",
+   "license": "MIT"
+  },
+  "ruler": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/ruler.svg",
+   "license": "MIT"
+  },
+  "crop": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/crop.svg",
+   "license": "MIT"
+  },
+  "mask": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/mask.svg",
+   "license": "MIT"
+  },
+  "blur": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/blur.svg",
+   "license": "MIT"
+  },
+  "contrast": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/contrast.svg",
+   "license": "MIT"
+  },
+  "color-swatch": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/color-swatch.svg",
+   "license": "MIT"
+  },
+  "texture": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/texture.svg",
+   "license": "MIT"
+  },
+  "ripple": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/ripple.svg",
+   "license": "MIT"
+  },
+  "gauge": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/gauge.svg",
+   "license": "MIT"
+  },
+  "ladder": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/ladder.svg",
+   "license": "MIT"
+  },
+  "stairs": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/stairs.svg",
+   "license": "MIT"
+  },
+  "versions": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/versions.svg",
+   "license": "MIT"
+  },
+  "replace": {
+   "source": "Tabler Icons 3.19.0",
+   "path": "icons/outline/replace.svg",
+   "license": "MIT"
+  }
+ }
+}

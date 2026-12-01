@@ -34,6 +34,9 @@ const HELP = `figwish ${VERSION} — 许愿出图：只写意图，不写坐标
   figwish schema                打印意图 IR 的 JSON Schema
   figwish validate <intent.json>  只校验意图，不渲染
   figwish render <intent.json> [-o 目录] [--name 文件名] [--png] [--pdf] [--json] [--no-browser]
+  figwish icons [关键词]        列出内置图标（彩色 Fluent Emoji / 线框 Tabler，均为 MIT）
+  figwish asset find "<英文描述>" [-o assets] [--n 4] [--license cc0,pdm,by]
+                                从 Openverse 搜开放许可图片的缩略图，下到 assets/ 并记录署名
   figwish doctor                检查运行环境
   figwish lab                   进化实验室：找论文、多 Agent 对照、人机评审、改进引擎（见 lab/README.md）
 
@@ -70,12 +73,35 @@ async function main() {
       if (!v.ir) { console.log('✗ 意图无效'); printIssues(v.errors, 'ERROR'); printIssues(v.warnings, 'WARN '); return 2; }
       console.log('✓ 意图有效'); printIssues(v.warnings, 'WARN '); return 0;
     }
+    case 'icons': {
+      const { iconIndex } = await import('../src/assets.mjs');
+      const q = (positional()[0] || '').toLowerCase();
+      const idx = iconIndex();
+      const pick = (l) => l.filter((x) => !q || x.includes(q));
+      console.log(`彩色图标（Fluent UI Emoji，MIT）写法 "icon": "名字"：
+  ${pick(idx.color).join('  ')}
+
+线框图标（Tabler Icons，MIT，随节点配色）写法 "icon": "line:名字"：
+  ${pick(idx.line).join('  ')}`);
+      return 0;
+    }
+    case 'asset': {
+      const { findImages } = await import('../src/assets.mjs');
+      if (positional()[0] !== 'find' || !positional()[1]) { console.error('用法: figwish asset find "<英文描述>" [-o assets] [--n 4] [--license cc0,pdm,by]'); return 2; }
+      const outDir = opt('out', 'o') || 'assets';
+      console.log(`在 Openverse 搜索 "${positional()[1]}"（许可 ${opt('license') || 'cc0,pdm,by'}）…`);
+      const got = await findImages(positional()[1], { n: +(opt('n') || 4), licenses: opt('license') || 'cc0,pdm,by', outDir });
+      if (!got.length) { console.log('没有找到合适的图片：换个更具体或更通用的英文描述，或改用 draw 示意图'); return 1; }
+      console.log(`
+已保存到 ${outDir}/，署名记录在 ${outDir}/CREDITS.json。先打开图片看一眼，再在节点里写 "image": "${outDir}/文件名"。CC BY 图片需要在图注里署名（render 会把署名写进 *.caption.txt）。`);
+      return 0;
+    }
     case 'render': {
       const p = positional()[0];
       const spec = readSpec(p);
       const name = opt('name') || basename(p, extname(p));
       const outDir = opt('out', 'o') || join(dirname(resolve(p)), 'out');
-      const r = await renderFigure(spec, { outDir, name, png: flag('png'), pdf: flag('pdf'), browser: !flag('no-browser') });
+      const r = await renderFigure(spec, { outDir, name, png: flag('png'), pdf: flag('pdf'), browser: !flag('no-browser'), baseDir: dirname(resolve(p)) });
       if (flag('json')) { console.log(JSON.stringify(r, null, 2)); return r.stage === 'validate' ? 2 : r.ok ? 0 : 1; }
       if (r.stage === 'validate') { console.log('✗ 意图无效，未渲染'); printIssues(r.errors, 'ERROR'); printIssues(r.warnings, 'WARN '); return 2; }
       const { report: R, files } = r;

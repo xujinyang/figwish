@@ -5,7 +5,7 @@ export const FONT = {
   family: "Inter, 'Helvetica Neue', Helvetica, Arial, 'Noto Sans SC', 'Source Han Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif",
   label: 11,        // px, module labels
   sub: 9,           // px, secondary line / shapes
-  group: 10.5,      // px, group titles
+  group: 12,        // px, group (stage) titles
   edge: 9,          // px, edge labels
   lineHeight: 1.25,
 };
@@ -36,12 +36,21 @@ export const SPACE = {
   padX: 9, padY: 5,          // inside a module box
   minW: 50, minH: 23,
   radius: 5,
-  groupPad: 9, groupTitle: 16,
+  groupPad: 9, groupTitle: 19,
   nodeGap: 12, layerGap: 21, edgeGap: 7,
   margin: 8,
   token: 9, tokenGap: 2,      // tensor token squares
   opR: 8.5,
 };
+
+// Pictures inside nodes: images, procedural drawings, icons.
+export const VIS = {
+  imageH: 46, imageMaxW: 84, stackH: 30, stackGap: 4, deck: 5,
+  icon: 30, inlineIcon: 18, captionGap: 3, tallMinH: 78, trap: 12,
+};
+
+// Visual budget for a method figure (what reviewers called "too much text").
+export const BUDGET = { wordsWarn: 45, wordsError: 70, nodesWarn: 16, edgesWarn: 20 };
 
 export const CARD = { icon: 24, iconGap: 8, detailGap: 8, detailTop: 7 };
 

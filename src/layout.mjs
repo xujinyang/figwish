@@ -6,7 +6,8 @@
 //      feedback edges (grad, cycles) run in lanes outside the figure.
 // The agent never supplies coordinates.
 import ELK from 'elkjs/lib/elk.bundled.js';
-import { FONT, SPACE, TONE_ORDER, ROUTE, CARD } from './theme.mjs';
+import { FONT, SPACE, TONE_ORDER, ROUTE, CARD, VIS } from './theme.mjs';
+import { DRAWINGS } from './draw.mjs';
 import { measureAll } from './measure.mjs';
 import { refineRoutes, attachCirclePorts, segmentHitsBox, simplify, routeSegments } from './routes.mjs';
 
@@ -30,11 +31,50 @@ function resolveTones(ir) {
   for (const n of ir.nodes) if (!n.tone) n.tone = n.group ? byId[n.group].tone : (ir.groups.length ? 'gray' : 'blue');
 }
 
-function measureNode(n, ws) {
+// Size of the picture part of a node (image / drawing / icon), or null.
+export function pictureSize(n) {
+  if (n.image?.length && n._img?.length) {
+    if (n._img.length === 1) {
+      const ar = n._img[0].w / n._img[0].h, h = VIS.imageH, w = Math.max(30, Math.min(VIS.imageMaxW, h * ar));
+      const k = (n.count || 1) - 1;
+      return { w: w + k * VIS.deck, h: h + k * VIS.deck };
+    }
+    const h = VIS.stackH, ws = n._img.map((im) => Math.max(26, Math.min(VIS.imageMaxW, h * (im.w / im.h))));
+    return { w: Math.max(...ws), h: n._img.length * h + (n._img.length - 1) * VIS.stackGap };
+  }
+  if (n.draw) {
+    const [w, h] = DRAWINGS[n.draw];
+    const deck = ['photo', 'doc', 'text', 'mask', 'depth', 'noise', 'heatmap', 'map', 'code', 'scene3d', 'cube'].includes(n.draw) && n.count > 1 ? (n.count - 1) * VIS.deck : 0;
+    return { w: w + deck, h: h + deck };
+  }
+  if (n.icon && frameless(n)) return { w: VIS.icon, h: VIS.icon };
+  return null;
+}
+// Data-like nodes with a picture are drawn the way papers do: picture + caption, no box.
+export const frameless = (n) => n.shape === 'plain' || ((n.image?.length || n.draw || n.icon) && ['input', 'output', 'data', 'tensor', 'note'].includes(n.kind));
+
+function measureNode(n, ws, horizontal = true) {
   const nl = lines(n.label).length, ns = lines(n.sub).length;
   const textW = Math.max(0, ...ws.slice(0, nl + ns));
   const lh = (s) => s * FONT.lineHeight;
   const textH = nl * lh(n.kind === 'note' ? FONT.sub : FONT.label) + ns * lh(FONT.sub) + (ns ? 2 : 0);
+  const pic = pictureSize(n);
+  if (pic && frameless(n)) {
+    // In a left-to-right flow, mirror the caption height above the picture so arrows meet the picture's centre.
+    const cap = textH ? VIS.captionGap + textH : 0, padTop = horizontal ? cap : 0;
+    return { w: Math.ceil(Math.max(pic.w, textW) + 4), h: Math.ceil(padTop + pic.h + cap + 2), pic, textH, textW, padTop };
+  }
+  if (n.kind !== 'op' && n.shape === 'tall') {
+    const iconH = (n.icon ? VIS.inlineIcon + 6 : 0) + (n.state ? 14 : 0);
+    return { w: Math.ceil(Math.max(textH + 2 * SPACE.padY + 6, 28)), h: Math.ceil(Math.max(textW + 2 * SPACE.padX + iconH, VIS.tallMinH)), textH, textW, iconH };
+  }
+  if (pic && !n.glyph && !n.details.length) {
+    return { w: Math.ceil(Math.max(pic.w, textW) + 2 * SPACE.padX), h: Math.ceil(pic.h + VIS.captionGap + textH + 2 * SPACE.padY), pic, textH, textW };
+  }
+  if (n.icon && !n.glyph && !n.details.length && n.kind !== 'op') {
+    const w = textW + VIS.inlineIcon + 6 + 2 * SPACE.padX + (n.state ? 14 : 0) + (n.shape.startsWith('trapezoid') ? VIS.trap : 0);
+    return { w: Math.ceil(Math.max(w, SPACE.minW)), h: Math.ceil(Math.max(textH, VIS.inlineIcon) + 2 * SPACE.padY + 2), textH, textW };
+  }
   if (n.glyph || n.details.length) {
     const headingW = textW + (n.glyph ? CARD.icon + CARD.iconGap : 0) + (n.state ? 14 : 0);
     const keyW = Math.max(0, ...n.details.map((_, i) => ws[nl + ns + i * 2]));
@@ -53,6 +93,8 @@ function measureNode(n, ws) {
     case 'note': w = textW + 8; h = textH + 6; break;
     default: w = Math.max(textW + 2 * SPACE.padX + (n.state ? 14 : 0), SPACE.minW); h = Math.max(textH + 2 * SPACE.padY, SPACE.minH);
   }
+  if (n.shape?.startsWith('trapezoid') && n.kind !== 'op') { w += VIS.trap; h += 6; }
+  if (n.shape === 'pill') w += 8;
   return { w: Math.ceil(w), h: Math.ceil(h) };
 }
 
@@ -76,6 +118,9 @@ const ELK_BASE = {
 
 export async function layout(ir, page) {
   resolveTones(ir);
+  // Number the stages (top-level titled panels) in model order, as papers do: "1 Encode  2 Fuse  3 Decode".
+  const stages = ir.groups.filter((g) => !g.parent && g.label && g.style === 'panel');
+  if (ir.figure.numbered ?? (stages.length >= 2 && !['two-branch', 'teacher-student', 'fusion'].includes(ir.skeleton))) stages.forEach((g, i) => { if (!/^\d+[.)]?\s/.test(g.label)) { g.num = i + 1; g.label = `${i + 1}  ${g.label}`; } });
   const elk = new ELK();
   const lh = (s) => s * FONT.lineHeight;
   const R = ir.figure.direction !== 'down';           // macro axis: main = x when R
@@ -89,7 +134,8 @@ export async function layout(ir, page) {
   const groupSlots = new Map(ir.groups.map((g) => [g.id, g.label ? slot({ text: g.label, size: FONT.group, weight: 600 }) : -1]));
   const edgeSlots = new Map(ir.edges.map((e) => [e.id, e.label ? slot({ text: e.label, size: FONT.edge, weight: 400 }) : -1]));
   const widths = await measureAll(page, items);
-  const size = new Map(ir.nodes.map((n) => [n.id, measureNode(n, nodeSlots.get(n.id).map((i) => widths[i]))]));
+  const flowDir = (n) => { let g = n.group ? groupById[n.group] : null; while (g && !g.direction) g = g.parent ? groupById[g.parent] : null; return g?.direction || ir.figure.direction; };
+  const size = new Map(ir.nodes.map((n) => [n.id, measureNode(n, nodeSlots.get(n.id).map((i) => widths[i]), flowDir(n) !== 'down')]));
   const groupLabelW = (gid) => (groupSlots.get(gid) >= 0 ? widths[groupSlots.get(gid)] : 0);
   const labelDims = (e) => { const s = edgeSlots.get(e.id); return s >= 0 ? { w: Math.ceil(widths[s]) + 4, h: Math.ceil(lh(FONT.edge)) + 2 } : null; };
 
@@ -271,6 +317,18 @@ export async function layout(ir, page) {
       offset[u] = R ? [m - units[u].box.x, c - units[u].box.y] : [c - units[u].box.x, m - units[u].box.y];
       placedC[u] = c + b.cs / 2;
       c += b.cs + STACK_GAP;
+    }
+  }
+  // A banner of stages (one panel per layer, left to right): give all panels the same top and bottom,
+  // so titles line up and the figure reads as one strip.
+  if (R && byLayer.every((us) => us.length === 1) && unitIds.filter((u) => u.startsWith('g:')).length >= 2) {
+    const panels = unitIds.filter((u) => u.startsWith('g:') && groupById[u.slice(2)].style !== 'plain');
+    const top = Math.min(...panels.map((u) => units[u].box.y + offset[u][1]));
+    const bot = Math.max(...panels.map((u) => units[u].box.y + units[u].box.h + offset[u][1]));
+    for (const u of panels) {
+      const b = units[u].box, dy = b.y + offset[u][1] - top;
+      b.y -= dy; b.h = bot - top;
+      Object.assign(units[u].groups[0], { y: b.y, h: b.h });
     }
   }
 

@@ -1,7 +1,10 @@
 // Render positioned geometry to a single, self-contained, editable SVG.
 // Every mark carries data-fw-* attributes so the checker (and later the PPTX/draw.io exporters)
 // can recover semantics from the drawing itself.
-import { FONT, TONES, INK, SPACE, EDGE_STYLES, CARD } from './theme.mjs';
+import { FONT, TONES, INK, SPACE, EDGE_STYLES, CARD, VIS } from './theme.mjs';
+import { drawing, DRAWINGS } from './draw.mjs';
+import { iconMarkup } from './assets.mjs';
+import { frameless } from './layout.mjs';
 import { nodeGlyph } from './glyphs.mjs';
 import { xmlText } from './text.mjs';
 
@@ -58,11 +61,105 @@ function linkGlyph(x, y, c) {
   return `<g data-fw-badge="shared" fill="none" stroke="${c}" stroke-width="1"><rect x="${f(x - 4.5)}" y="${f(y - 2)}" width="5" height="4" rx="2"/><rect x="${f(x - 0.5)}" y="${f(y - 2)}" width="5" height="4" rx="2"/></g>`;
 }
 
+// The picture part of a node: embedded image(s), a procedural drawing, or a large icon.
+function pictureMarkup(n, x, y, pic, T) {
+  let out = '';
+  if (n._img?.length) {
+    const img = (im, ix, iy, iw, ih, k) => {
+      const id = `fw-clip-${n.id}-${k}`;
+      return `<clipPath id="${esc(id)}"><rect x="${f(ix)}" y="${f(iy)}" width="${f(iw)}" height="${f(ih)}" rx="2"/></clipPath>`
+        + `<image data-fw-image="" href="${im.href}" x="${f(ix)}" y="${f(iy)}" width="${f(iw)}" height="${f(ih)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${esc(id)})"/>`
+        + `<rect x="${f(ix)}" y="${f(iy)}" width="${f(iw)}" height="${f(ih)}" rx="2" fill="none" stroke="#FFFFFF" stroke-width="0.8"/>`
+        + `<rect x="${f(ix - 0.5)}" y="${f(iy - 0.5)}" width="${f(iw + 1)}" height="${f(ih + 1)}" rx="2.4" fill="none" stroke="${T.stroke}" stroke-width="0.6"/>`;
+    };
+    if (n._img.length === 1) {
+      const k = (n.count || 1) - 1, iw = pic.w - k * VIS.deck, ih = pic.h - k * VIS.deck;
+      for (let i = k; i >= 0; i--) out += img(n._img[0], x + i * VIS.deck, y + (k - i) * VIS.deck, iw, ih, i);
+    } else {
+      n._img.forEach((im, i) => {
+        const ih = VIS.stackH, iw = Math.max(26, Math.min(VIS.imageMaxW, ih * (im.w / im.h)));
+        out += img(im, x + (pic.w - iw) / 2, y + i * (ih + VIS.stackGap), iw, ih, i);
+      });
+    }
+    return out;
+  }
+  if (n.draw) {
+    const [dw, dh] = DRAWINGS[n.draw], k = Math.round((pic.w - dw) / VIS.deck);
+    for (let i = k; i >= 0; i--) out += drawing(n.draw, x + i * VIS.deck, y + (k - i) * VIS.deck, dw, dh, T, n.id + i, n.count);
+    return `<g data-fw-draw="${n.draw}">${out}</g>`;
+  }
+  if (n.icon) return iconMarkup(n.icon, x + (pic.w - VIS.icon) / 2, y, VIS.icon, T.solid);
+  return '';
+}
+
+function modulePaint(n, T) {
+  const frozen = n.state === 'frozen';
+  return {
+    fill: n.emphasis ? T.soft : frozen ? '#F3F4F6' : T.fill,
+    stroke: n.emphasis ? T.solid : frozen ? TONES.gray.stroke : T.stroke,
+    width: n.emphasis ? 1.4 : 1,
+  };
+}
+
+function stateBadge(n, bx, by) {
+  if (n.state === 'frozen') return snowflake(bx, by, TONES.blue.solid);
+  if (n.state === 'trainable') return flame(bx, by + 0.5, TONES.orange.solid);
+  if (n.state === 'shared') return linkGlyph(bx, by, TONES.purple.solid);
+  return '';
+}
+
+// Visual and shaped nodes. Returns null when the classic renderer should handle the node.
+function renderVisualNode(n, T, rows, sub) {
+  const { x, y, w, h } = n, cx = x + w / 2, owner = `node:${n.id}`;
+  const all = [...rows, ...sub];
+  const textH = all.reduce((a, r) => a + r.size * FONT.lineHeight, 0) + (sub.length ? 2 : 0);
+  const wrap = (inner) => `<g data-fw="node" data-id="${esc(n.id)}" data-kind="${n.kind}"${n.state ? ` data-state="${n.state}"` : ''}${n.group ? ` data-group="${esc(n.group)}"` : ''}>${inner}</g>`;
+  const P = modulePaint(n, T);
+  const rx = n.shape === 'pill' ? h / 2 : SPACE.radius + 1;
+  if (n.pic && frameless(n)) {
+    const px = x + (w - n.pic.w) / 2, py = y + 1 + (n.padTop || 0);
+    const cap = all.map((r) => ({ ...r, weight: r.size === FONT.label ? 500 : r.weight }));
+    return wrap(`<rect data-fw-box="" x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="none" stroke="none"/>`
+      + pictureMarkup(n, px, py, n.pic, T) + textBlock(cx, py + n.pic.h + VIS.captionGap, cap, owner));
+  }
+  if (n.kind === 'op' || n.glyph || n.details.length) return null;
+  if (n.shape === 'tall') {
+    const badgeH = n.state ? 14 : 0, cy = y + badgeH + (h - (n.iconH || 0)) / 2;
+    const body = `<rect data-fw-box="" x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${f(Math.min(8, w / 2))}" fill="${P.fill}" stroke="${P.stroke}" stroke-width="${P.width}"/>`;
+    const label = `<g transform="rotate(-90 ${f(cx)} ${f(cy)})">${textBlock(cx, cy - textH / 2, all.map((r) => ({ ...r, fill: r.fill === INK.text ? T.ink : r.fill })), owner)}</g>`;
+    const icon = n.icon ? iconMarkup(n.icon, cx - VIS.inlineIcon / 2, y + h - SPACE.padX - VIS.inlineIcon, VIS.inlineIcon, T.solid) : '';
+    return wrap(body + icon + label + stateBadge(n, cx, y + 10));
+  }
+  const trap = n.shape === 'trapezoid' || n.shape === 'trapezoid-rev';
+  let body;
+  if (trap) {
+    const k = Math.min(h * 0.2, 8), L = n.shape === 'trapezoid' ? 0 : k, Rr = n.shape === 'trapezoid' ? k : 0;
+    body = `<path data-fw-box="" d="M${f(x)},${f(y + L)} L${f(x + w)},${f(y + Rr)} V${f(y + h - Rr)} L${f(x)},${f(y + h - L)} Z" fill="${P.fill}" stroke="${P.stroke}" stroke-width="${P.width}" stroke-linejoin="round"/>`;
+  } else body = `<rect data-fw-box="" x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${f(rx)}" fill="${P.fill}" stroke="${P.stroke}" stroke-width="${P.width}"/>`;
+  if (n.pic) {
+    const px = x + (w - n.pic.w) / 2, py = y + SPACE.padY;
+    return wrap(body + pictureMarkup(n, px, py, n.pic, T) + textBlock(cx, py + n.pic.h + VIS.captionGap, all, owner) + stateBadge(n, x + w - 8, y + 8));
+  }
+  if (n.icon) {
+    const badgeW = n.state ? 14 : 0;
+    const ix = x + SPACE.padX + (trap && n.shape === 'trapezoid-rev' ? VIS.trap / 2 : 0);
+    const tx = (ix + VIS.inlineIcon + 6 + x + w - SPACE.padX - badgeW - (trap && n.shape === 'trapezoid' ? VIS.trap / 2 : 0)) / 2;
+    return wrap(body + iconMarkup(n.icon, ix, y + (h - VIS.inlineIcon) / 2, VIS.inlineIcon, T.solid) + textBlock(tx, y + (h - textH) / 2, all, owner) + stateBadge(n, x + w - 9, y + 9));
+  }
+  if (trap || n.shape === 'pill') {
+    const shift = n.state ? -5 : 0;
+    return wrap(body + textBlock(cx + shift, y + (h - textH) / 2, all, owner) + stateBadge(n, x + w - 9 - (n.shape === 'trapezoid' ? 4 : 0), y + h / 2));
+  }
+  return null;
+}
+
 function renderNode(n) {
   const T = TONES[n.tone] || TONES.gray;
   const { x, y, w, h } = n;
   const cx = x + w / 2;
   const [rows, sub] = rowsFor(n, n.kind === 'loss' ? TONES.red.ink : INK.text);
+  const vis = renderVisualNode(n, T, rows, sub);
+  if (vis) return vis;
   const all = [...rows, ...sub];
   const textH = all.reduce((a, r) => a + r.size * FONT.lineHeight, 0) + (sub.length ? 2 : 0);
   let shape = '', text = '', badge = '';
@@ -104,7 +201,7 @@ function renderNode(n) {
       break;
     default: {
       const frozen = n.state === 'frozen';
-      const fill = n.emphasis ? T.soft : frozen ? '#F7F8FA' : INK.white;
+      const fill = n.emphasis ? T.soft : frozen ? '#F3F4F6' : T.fill;
       const stroke = n.emphasis ? T.solid : frozen ? TONES.gray.stroke : T.stroke;
       shape = box(`rx="${SPACE.radius}" fill="${fill}" stroke="${stroke}" stroke-width="${n.emphasis ? 1.4 : 1}"`);
       const badgeShift = n.state ? -5 : 0;
@@ -138,8 +235,8 @@ function renderGroup(g) {
   let rect;
   if (g.style === 'dashed') rect = `<rect data-fw-box="" x="${f(g.x)}" y="${f(g.y)}" width="${f(g.w)}" height="${f(g.h)}" rx="${rx}" fill="none" stroke="${T.stroke}" stroke-width="1" stroke-dasharray="4 3"/>`;
   else if (g.style === 'plain') rect = `<rect data-fw-box="" x="${f(g.x)}" y="${f(g.y)}" width="${f(g.w)}" height="${f(g.h)}" fill="none" stroke="none"/>`;
-  else rect = `<rect data-fw-box="" x="${f(g.x)}" y="${f(g.y)}" width="${f(g.w)}" height="${f(g.h)}" rx="${rx}" fill="${g.depth === 0 ? T.fill : INK.white}" stroke="${g.depth === 0 ? T.soft : T.stroke}" stroke-width="${g.depth === 0 ? 1 : 0.8}"${g.depth > 0 ? ' stroke-dasharray="3 2"' : ''}/>`;
-  const label = g.label ? `<text data-fw-text="group:${esc(g.id)}" x="${f(g.x + SPACE.groupPad)}" y="${f(g.y + SPACE.groupTitle / 2 + 4)}" font-size="${FONT.group}" font-weight="600" fill="${T.ink}" dominant-baseline="central">${esc(g.label)}</text>` : '';
+  else rect = `<rect data-fw-box="" x="${f(g.x)}" y="${f(g.y)}" width="${f(g.w)}" height="${f(g.h)}" rx="${rx}" fill="${g.depth === 0 ? '#FBFBFC' : 'none'}" stroke="${g.depth === 0 ? '#D3D7DD' : T.stroke}" stroke-width="${g.depth === 0 ? 1 : 0.9}"${g.depth > 0 ? ' stroke-dasharray="4 2.5"' : ''}/>`;
+  const label = g.label ? `<text data-fw-text="group:${esc(g.id)}" x="${f(g.x + SPACE.groupPad)}" y="${f(g.y + SPACE.groupTitle / 2 + 4)}" font-size="${g.depth === 0 ? FONT.group : FONT.group - 1.5}" font-weight="600" fill="${T.ink}" dominant-baseline="central">${g.num ? `<tspan font-weight="700">${g.num}</tspan>${esc(g.label.slice(String(g.num).length))}` : esc(g.label)}</text>` : '';
   return `<g data-fw="group" data-id="${esc(g.id)}">${rect}${label}</g>`;
 }
 

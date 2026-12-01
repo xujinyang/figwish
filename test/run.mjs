@@ -27,6 +27,23 @@ await t('warns on unknown keys and missing brief', () => {
   assert.ok(v.warnings.some((w) => /brief/.test(w.msg)));
 });
 await t('examples are valid', () => { for (const n of ['clip', 'vlm-latent-reasoning']) assert.ok(validate(load(n)).ir, n); });
+await t('unknown icon is rejected with suggestions; drawings and shapes validate', () => {
+  const bad = validate({ nodes: [{ id: 'a', icon: 'robt' }] });
+  assert.equal(bad.ir, null);
+  assert.match(bad.errors[0].msg, /icons/);
+  const ok = validate({ nodes: [{ id: 'a', icon: 'robot' }, { id: 'b', draw: 'feature-map', kind: 'tensor', count: 3 }, { id: 'c', shape: 'tall', icon: 'line:database' }], edges: [{ from: 'a', to: 'c' }, { from: 'c', to: 'b' }] });
+  assert.ok(ok.ir, JSON.stringify(ok.errors));
+  assert.equal(ok.ir.nodes[0].icon.set, 'color');
+  assert.equal(ok.ir.nodes[2].icon.set, 'line');
+});
+await t('text budget and missing visuals fail QA', async () => {
+  const long = 'a very long explanatory module label here';
+  const { ir } = validate({ nodes: Array.from({ length: 6 }, (_, i) => ({ id: `n${i}`, label: long, sub: long })), edges: Array.from({ length: 5 }, (_, i) => ({ from: `n${i}`, to: `n${i + 1}` })) });
+  const L = await layout(ir, null);
+  const r = runChecks(extractFromLayout(L), ir, { measured: false });
+  assert.ok(r.errors.some((e) => e.code === 'text-heavy'));
+  assert.ok(r.errors.some((e) => e.code === 'no-visual'));
+});
 
 for (const n of ['clip', 'vlm-latent-reasoning']) {
   await t(`layout invariants hold without a browser: ${n}`, async () => {

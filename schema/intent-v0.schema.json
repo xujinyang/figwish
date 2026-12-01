@@ -4,18 +4,66 @@
   "title": "figwish intent IR v0",
   "description": "What a scientific framework figure means. No coordinates, sizes or hex colors: figwish computes layout, routing and styling.",
   "type": "object",
-  "required": ["nodes"],
+  "required": [
+    "nodes"
+  ],
   "properties": {
-    "$schema": { "type": "string" },
-    "brief": { "type": "string", "description": "The one sentence a reader must take away. Write it first." },
-    "skeleton": { "enum": ["pipeline", "two-branch", "encoder-decoder", "teacher-student", "fusion", "train-infer", "loop", "other"] },
+    "$schema": {
+      "type": "string"
+    },
+    "brief": {
+      "type": "string",
+      "description": "The one sentence a reader must take away. Write it first."
+    },
+    "skeleton": {
+      "enum": [
+        "pipeline",
+        "two-branch",
+        "encoder-decoder",
+        "teacher-student",
+        "fusion",
+        "train-infer",
+        "loop",
+        "other"
+      ]
+    },
     "figure": {
       "type": "object",
       "properties": {
-        "width": { "oneOf": [{ "enum": ["single", "double", "slide"] }, { "type": "number", "description": "target width in CSS px (96 dpi)" }], "default": "double" },
-        "direction": { "enum": ["right", "down"], "default": "right" },
-        "title": { "type": "string" },
-        "lang": { "type": "string", "default": "en" }
+        "width": {
+          "oneOf": [
+            {
+              "enum": [
+                "single",
+                "double",
+                "slide"
+              ]
+            },
+            {
+              "type": "number",
+              "description": "target width in CSS px (96 dpi)"
+            }
+          ],
+          "default": "double"
+        },
+        "direction": {
+          "enum": [
+            "right",
+            "down"
+          ],
+          "default": "right"
+        },
+        "title": {
+          "type": "string"
+        },
+        "lang": {
+          "type": "string",
+          "default": "en"
+        },
+        "numbered": {
+          "type": "boolean",
+          "description": "Prefix stage (top-level panel) titles with 1, 2, 3. Default: on when there are 2+ stages, except two-branch/teacher-student/fusion."
+        }
       },
       "additionalProperties": false
     },
@@ -23,14 +71,47 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id"],
+        "required": [
+          "id"
+        ],
         "properties": {
-          "id": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$" },
-          "label": { "type": "string" },
-          "tone": { "enum": ["blue", "orange", "green", "purple", "teal", "red", "gray"] },
-          "parent": { "type": "string", "description": "id of the enclosing group" },
-          "direction": { "enum": ["right", "down"], "description": "flow direction inside this group" },
-          "style": { "enum": ["panel", "dashed", "plain"], "default": "panel" }
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "tone": {
+            "enum": [
+              "blue",
+              "orange",
+              "green",
+              "purple",
+              "teal",
+              "red",
+              "gray"
+            ]
+          },
+          "parent": {
+            "type": "string",
+            "description": "id of the enclosing group"
+          },
+          "direction": {
+            "enum": [
+              "right",
+              "down"
+            ],
+            "description": "flow direction inside this group"
+          },
+          "style": {
+            "enum": [
+              "panel",
+              "dashed",
+              "plain"
+            ],
+            "default": "panel"
+          }
         },
         "additionalProperties": false
       }
@@ -40,22 +121,200 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["id"],
-        "if": { "anyOf": [{ "required": ["glyph"] }, { "required": ["details"] }] },
-        "then": { "properties": { "kind": { "enum": ["module", "input", "output", "data"] } } },
+        "required": [
+          "id"
+        ],
+        "if": {
+          "anyOf": [
+            {
+              "required": [
+                "glyph"
+              ]
+            },
+            {
+              "required": [
+                "details"
+              ]
+            }
+          ]
+        },
+        "then": {
+          "properties": {
+            "kind": {
+              "enum": [
+                "module",
+                "input",
+                "output",
+                "data"
+              ]
+            }
+          }
+        },
         "properties": {
-          "id": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$" },
-          "label": { "type": "string", "description": "short; use \\n for a second line" },
-          "sub": { "type": "string", "description": "secondary grey line, e.g. backbone name or shape" },
-          "kind": { "enum": ["module", "input", "output", "tensor", "op", "loss", "data", "note"], "default": "module" },
-          "group": { "type": "string" },
-          "state": { "enum": ["frozen", "trainable", "shared"] },
-          "tone": { "enum": ["blue", "orange", "green", "purple", "teal", "red", "gray"] },
-          "op": { "type": "string", "maxLength": 2, "description": "symbol for kind=op, e.g. + × ⊙ C σ" },
-          "tokens": { "type": "integer", "minimum": 1, "maximum": 8, "description": "token squares for kind=tensor" },
-          "glyph": {"enum":["views","grid","dialogue","geometry"],"description":"An editable schematic, not a sample image; for module, input, output, or data."},
-          "details": {"type":"array","minItems":1,"maxItems":5,"items":{"type":"object","required":["label","value"],"additionalProperties":false,"properties":{"label":{"type":"string","minLength":1,"pattern":"^[^\\r\\n]*\\S[^\\r\\n]*$"},"value":{"type":"string","minLength":1,"pattern":"^[^\\r\\n]*\\S[^\\r\\n]*$"}}},"description":"Short inline label/value pairs that do not carry independent edges."},
-          "emphasis": { "type": "boolean", "description": "the paper's key contribution; use on 1–2 nodes at most" }
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+          },
+          "label": {
+            "type": "string",
+            "description": "short; use \\n for a second line"
+          },
+          "sub": {
+            "type": "string",
+            "description": "Model name or symbol only, <= 3 words (e.g. ViT-B/16, xN)."
+          },
+          "kind": {
+            "enum": [
+              "module",
+              "input",
+              "output",
+              "tensor",
+              "op",
+              "loss",
+              "data",
+              "note"
+            ],
+            "default": "module"
+          },
+          "group": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "frozen",
+              "trainable",
+              "shared"
+            ]
+          },
+          "tone": {
+            "enum": [
+              "blue",
+              "orange",
+              "green",
+              "purple",
+              "teal",
+              "red",
+              "gray"
+            ]
+          },
+          "op": {
+            "type": "string",
+            "maxLength": 2,
+            "description": "symbol for kind=op, e.g. + × ⊙ C σ"
+          },
+          "tokens": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8,
+            "description": "token squares for kind=tensor"
+          },
+          "glyph": {
+            "enum": [
+              "views",
+              "grid",
+              "dialogue",
+              "geometry"
+            ],
+            "description": "An editable schematic, not a sample image; for module, input, output, or data."
+          },
+          "details": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+                },
+                "value": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$"
+                }
+              }
+            },
+            "description": "Short inline label/value pairs that do not carry independent edges. Discouraged: turns the node into a text table."
+          },
+          "emphasis": {
+            "type": "boolean",
+            "description": "the paper's key contribution; use on 1–2 nodes at most"
+          },
+          "icon": {
+            "type": "string",
+            "description": "Built-in icon: colour set (e.g. robot, person, document, camera, brain) or line set with prefix line: (e.g. line:database). List with: figwish icons"
+          },
+          "image": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "maxItems": 4
+              }
+            ],
+            "description": "Local image path(s), relative to the intent file. Get openly licensed photos with: figwish asset find \"<query>\""
+          },
+          "draw": {
+            "enum": [
+              "photo",
+              "photos",
+              "feature-map",
+              "tokens",
+              "vector",
+              "matrix",
+              "heatmap",
+              "depth",
+              "noise",
+              "mask",
+              "point-cloud",
+              "graph",
+              "bars",
+              "curve",
+              "doc",
+              "code",
+              "waveform",
+              "video",
+              "cube",
+              "table",
+              "chat",
+              "text",
+              "scene3d",
+              "map",
+              "molecule",
+              "volume"
+            ],
+            "description": "Built-in editable vector schematic of what the data looks like."
+          },
+          "shape": {
+            "enum": [
+              "box",
+              "tall",
+              "trapezoid",
+              "trapezoid-rev",
+              "plain",
+              "pill"
+            ],
+            "description": "box (default), tall (vertical bar with rotated name, for backbones/large models), trapezoid (encoder), trapezoid-rev (decoder), pill, plain (no frame)."
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8,
+            "description": "Stack this many copies (photo/doc/...) or draw this many cells (tokens/feature-map)."
+          }
         },
         "additionalProperties": false
       }
@@ -64,15 +323,38 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["from", "to"],
+        "required": [
+          "from",
+          "to"
+        ],
         "properties": {
-          "from": { "type": "string" },
-          "to": { "type": "string" },
-          "kind": { "enum": ["flow", "skip", "aux", "shared", "grad", "cond"], "default": "flow" },
-          "label": { "type": "string" }
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "flow",
+              "skip",
+              "aux",
+              "shared",
+              "grad",
+              "cond"
+            ],
+            "default": "flow"
+          },
+          "label": {
+            "type": "string"
+          }
         },
         "additionalProperties": false
       }
+    },
+    "caption": {
+      "type": "string",
+      "description": "Figure caption draft. Put every explanation here instead of on the figure; written to <name>.caption.txt."
     }
   },
   "additionalProperties": false

@@ -1,5 +1,7 @@
 // Intent IR v0: what the figure MEANS. No coordinates, no sizes, no colors in hex.
 // The agent writes this; figwish does layout, measurement, rendering and checks.
+import { DRAWINGS } from './draw.mjs';
+import { resolveIcon, suggestIcons } from './assets.mjs';
 
 export const NODE_KINDS = ['module', 'input', 'output', 'tensor', 'op', 'loss', 'data', 'note'];
 export const GLYPHS = ['views', 'grid', 'dialogue', 'geometry'];
@@ -10,12 +12,23 @@ export const SKELETONS = ['pipeline', 'two-branch', 'encoder-decoder', 'teacher-
 export const TONE_NAMES = ['blue', 'orange', 'green', 'purple', 'teal', 'red', 'gray'];
 export const WIDTHS = ['single', 'double', 'slide'];
 export const DIRECTIONS = ['right', 'down'];
+export const SHAPES = ['box', 'tall', 'trapezoid', 'trapezoid-rev', 'plain', 'pill'];
+export { DRAWINGS };
+
+// Word count as a reader sees it: latin words, or ~2 CJK characters per word.
+const CJK = /[⺀-鿿豈-﫿]/g;
+export function wordCount(s) {
+  s = String(s || '');
+  const cjk = (s.match(CJK) || []).length;
+  const latin = s.replace(CJK, ' ').split(/[\s/·,;:+]+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;
+  return latin + Math.ceil(cjk / 2);
+}
 
 const KEYS = {
-  root: ['$schema', 'brief', 'skeleton', 'figure', 'groups', 'nodes', 'edges', 'notes'],
-  figure: ['width', 'direction', 'title', 'lang'],
+  root: ['$schema', 'brief', 'skeleton', 'figure', 'groups', 'nodes', 'edges', 'notes', 'caption'],
+  figure: ['width', 'direction', 'title', 'lang', 'numbered'],
   group: ['id', 'label', 'tone', 'parent', 'direction', 'style'],
-  node: ['id', 'label', 'sub', 'kind', 'group', 'state', 'tone', 'op', 'tokens', 'emphasis', 'glyph', 'details'],
+  node: ['id', 'label', 'sub', 'kind', 'group', 'state', 'tone', 'op', 'tokens', 'emphasis', 'glyph', 'details', 'icon', 'image', 'draw', 'shape', 'count'],
   edge: ['from', 'to', 'kind', 'label'],
 };
 const ID_RE = /^[A-Za-z][A-Za-z0-9_-]*$/;
@@ -76,6 +89,8 @@ export function validate(input) {
   ir.figure.direction = enumCheck(fig.direction, DIRECTIONS, '$.figure.direction', 'right');
   ir.figure.title = typeof fig.title === 'string' ? fig.title : null;
   ir.figure.lang = fig.lang || 'en';
+  ir.figure.numbered = fig.numbered === undefined ? null : !!fig.numbered;
+  ir.caption = typeof input.caption === 'string' ? input.caption.trim() : '';
 
   const groupIds = new Set();
   (Array.isArray(input.groups) ? input.groups : []).forEach((g, i) => {
@@ -130,7 +145,22 @@ export function validate(input) {
       emphasis: !!n.emphasis,
       glyph: enumCheck(n.glyph, GLYPHS, `${p}.glyph`, null),
       details: [],
+      icon: null, image: [], draw: null,
+      shape: enumCheck(n.shape, SHAPES, `${p}.shape`, 'box'),
+      count: Number.isInteger(n.count) ? Math.max(1, Math.min(8, n.count)) : null,
     };
+    if (n.icon !== undefined) {
+      const ref = resolveIcon(n.icon);
+      if (!ref) { const s = suggestIcons(n.icon); E(`${p}.icon`, `没有名为 "${n.icon}" 的图标${s.length ? `；相近的有：${s.join(', ')}` : ''}。运行 figwish icons 查看全部`); }
+      else node.icon = ref;
+    }
+    if (n.draw !== undefined) node.draw = enumCheck(n.draw, Object.keys(DRAWINGS), `${p}.draw`, null);
+    if (n.image !== undefined) {
+      const list = Array.isArray(n.image) ? n.image : [n.image];
+      if (!list.length || list.length > 4 || list.some((x) => typeof x !== 'string' || !x.trim())) E(`${p}.image`, 'image 填图片路径（相对 intent.json），或 1–4 个路径的数组');
+      else node.image = list.map((x) => x.trim());
+    }
+    if (node.image.length && node.draw) W(p, '同时写了 image 和 draw，只会画 image');
     if ((n.glyph !== undefined || n.details !== undefined) && !CARD_KINDS.includes(kind)) {
       E(p, 'glyph 和 details 只支持 module、input、output、data；请选择对应 kind 或移除这两个字段');
     }
@@ -152,7 +182,10 @@ export function validate(input) {
       E(`${p}.group`, `节点 "${n.id}" 所属分组 "${node.group}" 不存在${s ? `（是不是 "${s}"？）` : ''}`);
       node.group = null;
     }
-    if (node.label.length > 40 && !node.label.includes('\n')) W(`${p}.label`, `标签过长（${node.label.length} 字符）：缩短，或用 \\n 分成两行，或把细节放进 sub`);
+    const lw = wordCount(node.label), sw = wordCount(node.sub);
+    if (lw > 4) W(`${p}.label`, `标签 "${node.label.replace(/\n/g, ' ')}" 有 ${lw} 个词：论文图里的模块名一般 1–3 个词（名词短语），解释性文字移到 caption`);
+    if (sw > 4) W(`${p}.sub`, `sub "${node.sub.replace(/\n/g, ' ')}" 有 ${sw} 个词：sub 只放型号或符号（如 ViT-B/16、×N），说明移到 caption`);
+    if (node.details.length) W(`${p}.details`, 'details 会把节点变成文字表格：删掉，或拆成几个带 icon/draw 的小节点，解释移到 caption');
     if (kind === 'op' && node.op.length > 2) W(`${p}.op`, '运算节点符号应为 1–2 个字符，如 + × ⊙ C σ');
     ir.nodes.push(node);
   });

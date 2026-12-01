@@ -2,36 +2,144 @@
   "$schema": "figwish/intent-v0",
   "brief": "图像和文本各自编码后在共享空间里做对比学习：配对的相似度拉高，不配对的压低。",
   "skeleton": "two-branch",
-  "figure": { "width": "double", "direction": "right" },
+  "figure": {
+    "width": "double",
+    "direction": "right"
+  },
   "groups": [
-    { "id": "img_branch", "label": "Image branch", "tone": "blue" },
-    { "id": "txt_branch", "label": "Text branch", "tone": "orange" },
-    { "id": "objective", "label": "Contrastive objective", "tone": "purple", "direction": "down" }
+    {
+      "id": "img_branch",
+      "label": "Image branch",
+      "tone": "blue"
+    },
+    {
+      "id": "txt_branch",
+      "label": "Text branch",
+      "tone": "orange"
+    },
+    {
+      "id": "objective",
+      "label": "Contrastive objective",
+      "tone": "purple",
+      "direction": "down"
+    }
   ],
   "nodes": [
-    { "id": "img", "label": "Images", "sub": "batch of N", "kind": "input", "group": "img_branch" },
-    { "id": "venc", "label": "Image Encoder", "sub": "ViT-B/16", "state": "trainable", "group": "img_branch" },
-    { "id": "vproj", "label": "Linear proj.", "group": "img_branch" },
-    { "id": "vemb", "label": "I₁ … Iₙ", "kind": "tensor", "tokens": 5, "group": "img_branch" },
-
-    { "id": "txt", "label": "Captions", "sub": "batch of N", "kind": "input", "group": "txt_branch" },
-    { "id": "tenc", "label": "Text Encoder", "sub": "Transformer", "state": "trainable", "group": "txt_branch" },
-    { "id": "tproj", "label": "Linear proj.", "group": "txt_branch" },
-    { "id": "temb", "label": "T₁ … Tₙ", "kind": "tensor", "tokens": 5, "group": "txt_branch" },
-
-    { "id": "sim", "label": "Similarity matrix", "sub": "Iᵢ · Tⱼ / τ  (N × N)", "emphasis": true, "group": "objective" },
-    { "id": "loss", "label": "Symmetric InfoNCE", "kind": "loss", "group": "objective" }
+    {
+      "id": "img",
+      "label": "Images",
+      "sub": "×N",
+      "kind": "input",
+      "group": "img_branch",
+      "draw": "photo",
+      "count": 3
+    },
+    {
+      "id": "venc",
+      "label": "Image Encoder",
+      "sub": "ViT-B/16",
+      "state": "trainable",
+      "group": "img_branch",
+      "shape": "trapezoid"
+    },
+    {
+      "id": "vproj",
+      "label": "Linear proj.",
+      "group": "img_branch"
+    },
+    {
+      "id": "vemb",
+      "label": "I₁ … Iₙ",
+      "kind": "tensor",
+      "tokens": 5,
+      "group": "img_branch"
+    },
+    {
+      "id": "txt",
+      "label": "Captions",
+      "sub": "×N",
+      "kind": "input",
+      "group": "txt_branch",
+      "draw": "text",
+      "count": 3
+    },
+    {
+      "id": "tenc",
+      "label": "Text Encoder",
+      "sub": "Transformer",
+      "state": "trainable",
+      "group": "txt_branch",
+      "shape": "trapezoid"
+    },
+    {
+      "id": "tproj",
+      "label": "Linear proj.",
+      "group": "txt_branch"
+    },
+    {
+      "id": "temb",
+      "label": "T₁ … Tₙ",
+      "kind": "tensor",
+      "tokens": 5,
+      "group": "txt_branch"
+    },
+    {
+      "id": "sim",
+      "label": "Similarity matrix",
+      "sub": "N × N",
+      "emphasis": true,
+      "group": "objective",
+      "draw": "heatmap"
+    },
+    {
+      "id": "loss",
+      "label": "Symmetric InfoNCE",
+      "kind": "loss",
+      "group": "objective"
+    }
   ],
   "edges": [
-    { "from": "img", "to": "venc" },
-    { "from": "venc", "to": "vproj" },
-    { "from": "vproj", "to": "vemb" },
-    { "from": "txt", "to": "tenc" },
-    { "from": "tenc", "to": "tproj" },
-    { "from": "tproj", "to": "temb" },
-    { "from": "vemb", "to": "sim" },
-    { "from": "temb", "to": "sim" },
-    { "from": "sim", "to": "loss" },
-    { "from": "loss", "to": "venc", "kind": "grad", "label": "∇" }
+    {
+      "from": "img",
+      "to": "venc"
+    },
+    {
+      "from": "venc",
+      "to": "vproj"
+    },
+    {
+      "from": "vproj",
+      "to": "vemb"
+    },
+    {
+      "from": "txt",
+      "to": "tenc"
+    },
+    {
+      "from": "tenc",
+      "to": "tproj"
+    },
+    {
+      "from": "tproj",
+      "to": "temb"
+    },
+    {
+      "from": "vemb",
+      "to": "sim"
+    },
+    {
+      "from": "temb",
+      "to": "sim"
+    },
+    {
+      "from": "sim",
+      "to": "loss"
+    },
+    {
+      "from": "loss",
+      "to": "venc",
+      "kind": "grad",
+      "label": "∇"
+    }
   ]
 }

@@ -7,11 +7,19 @@ import { layout } from './layout.mjs';
 import { renderSVG } from './render.mjs';
 import { extractInPage, extractFromLayout, runChecks } from './check.mjs';
 import { launch, findBrowser } from './browser.mjs';
+import { loadImage, creditsFor } from './assets.mjs';
 
-export async function renderFigure(spec, { outDir = 'out', name = 'figure', png = false, pdf = false, browser = true } = {}) {
+export async function renderFigure(spec, { outDir = 'out', name = 'figure', png = false, pdf = false, browser = true, baseDir = '.' } = {}) {
   const v = validate(spec);
   if (!v.ir) return { ok: false, stage: 'validate', errors: v.errors, warnings: v.warnings };
   const ir = v.ir;
+  const imgErrors = [];
+  for (const n of ir.nodes) if (n.image.length) {
+    n._img = n.image.map((p) => loadImage(p, baseDir));
+    const bad = n._img.find((x) => x.error);
+    if (bad) imgErrors.push({ path: `$.nodes[${n.id}].image`, msg: bad.error });
+  }
+  if (imgErrors.length) return { ok: false, stage: 'validate', errors: imgErrors, warnings: v.warnings };
   outDir = resolve(outDir);
   mkdirSync(outDir, { recursive: true });
 
@@ -38,6 +46,13 @@ export async function renderFigure(spec, { outDir = 'out', name = 'figure', png 
     const files = { svg: svgPath };
     if (page && png) { const p = join(outDir, `${name}.png`); writeFileSync(p, await page.screenshot({ width: L.width, height: L.height, scale: 3 })); files.png = p; }
     if (page && pdf) { const p = join(outDir, `${name}.pdf`); writeFileSync(p, await page.pdf({ width: L.width, height: L.height })); files.pdf = p; }
+    const credits = creditsFor(ir.nodes.flatMap((n) => n.image), baseDir);
+    if (ir.caption || credits.length) {
+      const p = join(outDir, `${name}.caption.txt`);
+      const credit = credits.filter((c) => !/^(CC0|PDM)/.test(c.license)).map((c) => `${c.title || c.image} by ${c.creator || 'unknown'} (${c.license}, ${c.source})`);
+      writeFileSync(p, [ir.caption, credit.length ? `Image credits: ${credit.join('; ')}.` : ''].filter(Boolean).join('\n\n') + '\n');
+      files.caption = p;
+    }
     const reportPath = join(outDir, `${name}.report.json`);
     writeFileSync(reportPath, JSON.stringify({ ...report, files }, null, 2));
     files.report = reportPath;

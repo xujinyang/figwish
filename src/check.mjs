@@ -1,13 +1,20 @@
 // QA gate. Geometry is read back from the *rendered* SVG in the browser (ground truth),
 // then checked by pure functions. Every finding carries a fix phrased in IR terms,
 // so the agent edits intent, never coordinates.
-import { PAGE } from './theme.mjs';
+import { PAGE, BUDGET } from './theme.mjs';
+import { wordCount } from './ir.mjs';
 import { routeConflicts, routeSegments } from './routes.mjs';
 
 /** Runs inside the page. Extracts boxes of every semantic element from the live SVG DOM. */
 export function extractInPage() {
   const svg = document.querySelector('svg');
-  const bb = (el) => { const b = el.getBBox(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
+  const root = svg.getScreenCTM().inverse();
+  const bb = (el) => {
+    const b = el.getBBox(), m = root.multiply(el.getScreenCTM());
+    const pts = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]].map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]);
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+  };
   const out = { width: +svg.getAttribute('width'), height: +svg.getAttribute('height'), nodes: [], groups: [], edges: [], texts: [] };
   for (const g of svg.querySelectorAll('[data-fw="node"]')) {
     const box = g.querySelector('[data-fw-box]');
@@ -194,6 +201,26 @@ export function runChecks(D, ir, { measured = true } = {}) {
   info.size = { width: D.width, height: D.height, aspect: +(D.width / D.height).toFixed(2) };
   info.counts = { nodes: ir.nodes.length, groups: ir.groups.length, edges: ir.edges.length };
   if (D.height * scale > (ir.figure.width === 'single' ? 4 : 5.5) * 96) W('too-tall', `缩放到栏宽后高度约 ${(D.height * scale / 96).toFixed(1)} 英寸，偏高`, '若是方法主图，考虑 direction="right" 或拆成多面板', []);
+
+  // 9. visual budget: papers show things, not paragraphs
+  const words = measured && D.texts.length ? D.texts.reduce((a, t) => a + wordCount(t.text), 0)
+    : ir.nodes.reduce((a, n) => a + wordCount(n.label) + wordCount(n.sub) + n.details.reduce((s, d) => s + wordCount(d.label) + wordCount(d.value), 0), 0)
+      + ir.groups.reduce((a, g) => a + wordCount(g.label), 0) + ir.edges.reduce((a, e) => a + wordCount(e.label), 0);
+  const hasVis = (n) => n.icon || n.image.length || n.draw || n.kind === 'tensor' || n.glyph;
+  const visuals = ir.nodes.filter(hasVis).length;
+  info.words = words;
+  info.visuals = visuals;
+  const wordy = [...ir.nodes].map((n) => [n.id, wordCount(n.label) + wordCount(n.sub) + n.details.length * 3]).sort((a, b) => b[1] - a[1]).slice(0, 4).map((x) => x[0]);
+  const textFix = '图上只留名词短语：label 1–3 个词，sub 只放型号/符号，删掉 details 和不必要的边标签；解释写进顶层 caption 字段（进图注，不画在图上）';
+  if (words > BUDGET.wordsError) E('text-heavy', `图上有 ${words} 个词，读者会觉得是一页文字（论文方法图通常 20–45 个词）`, textFix, wordy);
+  else if (words > BUDGET.wordsWarn) W('text-heavy', `图上有 ${words} 个词，偏多（论文方法图通常 20–45 个词）`, textFix, wordy);
+  const dataLike = ir.nodes.filter((n) => ['input', 'output', 'data', 'tensor'].includes(n.kind));
+  const visFix = '给输入/输出/中间数据画出"它长什么样"：照片用 figwish asset find 下载后写 image，特征/token/深度/掩码/点云/文档/代码等用 draw，人和智能体等用 icon（figwish icons 查看）';
+  if (!visuals && ir.nodes.length >= 3) E('no-visual', '图里没有任何示意元素（照片、示意图、图标），整张图只有文字方框', visFix, dataLike.map((n) => n.id));
+  else if (dataLike.length >= 2 && dataLike.filter(hasVis).length < Math.ceil(dataLike.length / 2)) W('few-visuals', `${dataLike.length} 个数据节点里只有 ${dataLike.filter(hasVis).length} 个有示意元素`, visFix, dataLike.filter((n) => !hasVis(n)).map((n) => n.id));
+  if (ir.nodes.length > BUDGET.nodesWarn) W('too-many-nodes', `${ir.nodes.length} 个节点，主线不够简明`, '合并次要步骤，一张方法图建议 6–14 个节点，3–4 个阶段；细节放到 caption 或附录图', []);
+  if (ir.edges.length > BUDGET.edgesWarn) W('too-many-edges', `${ir.edges.length} 条连线`, '只画主数据流和最关键的一条反馈，辅助关系用分组表达', []);
+  if (typeof ir.figure.width !== 'number' && ir.figure.width !== 'single' && D.width / D.height < 1.5) W('not-wide', `宽高比 ${(D.width / D.height).toFixed(2)}：通栏方法图一般是从左到右的横条（宽高比 2–5）`, '用 figure.direction="right"，把阶段作为从左到右的顶层分组，组内也尽量 direction="right" 或只放 2–3 行', []);
 
   // dedupe identical messages
   const uniq = (arr) => arr.filter((x, i) => arr.findIndex((y) => y.msg === x.msg) === i);
