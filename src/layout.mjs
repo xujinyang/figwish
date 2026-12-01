@@ -430,6 +430,42 @@ export async function layout(ir, page) {
   const routed = new Set([...cross, ...feedback].map((e) => e.id));
   refineRoutes(edges, routed, unitOf, unitBoxAbs, absNode, obstacles, R);
   for (const e of edges) e.points = attachCirclePorts(e.points, absNode[e.from], absNode[e.to]);
+  // Picture nodes: the box is as wide as the caption; run arrows on to the picture itself.
+  for (const n of nodes) if (n.pic && frameless(n)) n.picBox = { x: n.x + (n.w - n.pic.w) / 2, y: n.y + 1 + (n.padTop || 0), w: n.pic.w, h: n.pic.h };
+  const toPicture = (p, q, n) => {
+    const b = n?.picBox;
+    if (!b) return p;
+    if (Math.abs(p[1] - q[1]) < 0.5 && p[1] >= b.y && p[1] <= b.y + b.h) {
+      if (p[0] <= b.x && q[0] <= p[0]) return [b.x, p[1]];
+      if (p[0] >= b.x + b.w && q[0] >= p[0]) return [b.x + b.w, p[1]];
+    }
+    if (Math.abs(p[0] - q[0]) < 0.5 && p[0] >= b.x && p[0] <= b.x + b.w && p[1] <= b.y && q[1] <= p[1]) return [p[0], b.y];
+    return p;
+  };
+  // If ELK put the port beside the caption instead of the picture, slide the last horizontal run
+  // to the picture's centre line (moving the bend before it), or add a small jog.
+  const snapY = (P, end, n) => {
+    const b = n?.picBox;
+    if (!b || P.length < 2) return;
+    const i = end ? P.length - 1 : 0, j = end ? P.length - 2 : 1, k = end ? P.length - 3 : 2;
+    const p = P[i], q = P[j];
+    if (Math.abs(p[1] - q[1]) > 0.5 || (p[1] >= b.y + 2 && p[1] <= b.y + b.h - 2)) return;
+    if (!(p[0] <= b.x + 0.5 || p[0] >= b.x + b.w - 0.5)) return;
+    const cy = b.y + b.h / 2;
+    if (P.length >= 3 && Math.abs(P[k][0] - q[0]) < 0.5) { p[1] = cy; q[1] = cy; return; }
+    const mx = (p[0] + q[0]) / 2;
+    const jog = [[mx, p[1]], [mx, cy]];
+    p[1] = cy;
+    if (end) P.splice(P.length - 1, 0, ...jog); else P.splice(1, 0, ...jog.reverse());
+  };
+  for (const e of edges) {
+    const P = e.points;
+    if (P.length < 2) continue;
+    snapY(P, false, absNode[e.from]);
+    snapY(P, true, absNode[e.to]);
+    P[0] = toPicture(P[0], P[1], absNode[e.from]);
+    P[P.length - 1] = toPicture(P[P.length - 1], P[P.length - 2], absNode[e.to]);
+  }
   const labelBoxes = edges.filter((e) => !routed.has(e.id) && e.labelBox).map((e) => e.labelBox);
   const allSegments = edges.flatMap((e) => routeSegments(e.points));
   for (const e of edges) if (routed.has(e.id)) {

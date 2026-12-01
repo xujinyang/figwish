@@ -18,7 +18,8 @@ export function extractInPage() {
   const out = { width: +svg.getAttribute('width'), height: +svg.getAttribute('height'), nodes: [], groups: [], edges: [], texts: [] };
   for (const g of svg.querySelectorAll('[data-fw="node"]')) {
     const box = g.querySelector('[data-fw-box]');
-    out.nodes.push({ id: g.dataset.id, kind: g.dataset.kind, group: g.dataset.group || null, box: bb(box) });
+    const pic = g.querySelector('[data-fw-pic]');
+    out.nodes.push({ id: g.dataset.id, kind: g.dataset.kind, group: g.dataset.group || null, box: bb(box), pic: pic ? bb(pic) : null });
   }
   for (const g of svg.querySelectorAll('[data-fw="group"]')) out.groups.push({ id: g.dataset.id, box: bb(g.querySelector('[data-fw-box]')) });
   for (const g of svg.querySelectorAll('[data-fw="edge"]')) {
@@ -50,7 +51,7 @@ export function extractFromLayout(L) {
   };
   return {
     width: L.width, height: L.height,
-    nodes: L.nodes.map((n) => ({ id: n.id, kind: n.kind, group: n.group, box: { x: n.x, y: n.y, w: n.w, h: n.h } })),
+    nodes: L.nodes.map((n) => ({ id: n.id, kind: n.kind, group: n.group, box: { x: n.x, y: n.y, w: n.w, h: n.h }, pic: n.picBox || null })),
     groups: L.groups.map((g) => ({ id: g.id, box: { x: g.x, y: g.y, w: g.w, h: g.h } })),
     edges: L.edges.map((e) => ({ id: e.id, from: e.from, to: e.to, kind: e.kind, length: e.points.reduce((sum, p, i, a) => i ? sum + Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) : sum, 0), samples: samplePoly(e.points), points: e.points, termini: [e.points[0], e.points.at(-1)] })),
     texts: [],
@@ -72,6 +73,7 @@ export function runChecks(D, ir, { measured = true } = {}) {
   const E = (code, msg, fix, ids = []) => errors.push({ code, msg, fix, ids });
   const W = (code, msg, fix, ids = []) => warnings.push({ code, msg, fix, ids });
   const nodeBox = Object.fromEntries(D.nodes.map((n) => [n.id, n.box]));
+  const picBox = Object.fromEntries(D.nodes.filter((n) => n.pic).map((n) => [n.id, n.pic]));
   const opIds = new Set(D.nodes.filter((n) => n.kind === 'op').map((n) => n.id));
   const groupBox = Object.fromEntries(D.groups.map((g) => [g.id, g.box]));
   const groupOf = Object.fromEntries(ir.groups.map((g) => [g.id, g]));
@@ -105,10 +107,12 @@ export function runChecks(D, ir, { measured = true } = {}) {
       const centerDistance = ([x, y]) => Math.hypot(x - b.x - b.w / 2, y - b.y - b.h / 2);
       const op = opIds.has(id), r = b.w / 2;
       // Circle ports use their visible contour; other shaped boxes are approximated.
-      const attached = op ? Math.abs(centerDistance(p) - r) <= 0.8 : inside(p, b, -1.6) && !inside(p, b, 1.6);
+      const pb = picBox[id];
+      const onBorder = (bx) => inside(p, bx, -1.6) && !inside(p, bx, 1.6);
+      const attached = op ? Math.abs(centerDistance(p) - r) <= 0.8 : onBorder(b) || (pb && onBorder(pb));
       if (!attached) E('edge-unattached', `连线 ${e.from} → ${e.to} 没有接到节点 ${id} 的边界`,
         '核对 from / to；尝试把相关节点放进同一分组或调整分组 direction', ids);
-      else if (e.samples.some((q) => op ? centerDistance(q) < r - 1.5 : inside(q, b, 1.5))) E('edge-through-terminal', `连线 ${e.from} → ${e.to} 折回穿过了自身端点 ${id}`,
+      else if (e.samples.some((q) => op ? centerDistance(q) < r - 1.5 : inside(q, pb || b, 1.5))) E('edge-through-terminal', `连线 ${e.from} → ${e.to} 折回穿过了自身端点 ${id}`,
         '调整端点的分组归属或 direction，把回路与正向主线分开', ids);
     }
     const ends = new Set(ids);

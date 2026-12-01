@@ -119,7 +119,7 @@ function renderVisualNode(n, T, rows, sub) {
   if (n.pic && frameless(n)) {
     const px = x + (w - n.pic.w) / 2, py = y + 1 + (n.padTop || 0);
     const cap = all.map((r) => ({ ...r, weight: r.size === FONT.label ? 500 : r.weight }));
-    return wrap(`<rect data-fw-box="" x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="none" stroke="none"/>`
+    return wrap(`<rect data-fw-box="" x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="none" stroke="none"/><rect data-fw-pic="" x="${f(px)}" y="${f(py)}" width="${f(n.pic.w)}" height="${f(n.pic.h)}" fill="none" stroke="none"/>`
       + pictureMarkup(n, px, py, n.pic, T) + textBlock(cx, py + n.pic.h + VIS.captionGap, cap, owner));
   }
   if (n.kind === 'op' || n.glyph || n.details.length) return null;
