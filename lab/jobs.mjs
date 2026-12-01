@@ -45,7 +45,8 @@ ${list}
    ${figwishCmd} render intent.json -o . --name figure --png
    读输出和 figure.report.json，**只改 intent.json**，重新 render，直到通过或已经改了 5 轮。最后打开 figure.png 亲眼看一遍。
 4. 文件夹里最终要有：intent.json、figure.svg、figure.png、figure.report.json。永远不要手改 figure.svg。
-5. 需要真实照片时可以用 \`${figwishCmd} asset find "<英文描述>" -o assets\` 下载开放许可图片（这是唯一允许的联网操作），绝不能去找这篇论文的原图。
+5. 照片、渲染图这类需要真实素材的地方用素材槽（slot）。可以用 \`${figwishCmd} asset find "<英文描述>" -o srcimg\` 下载开放许可图片，再用 \`asset set\` 放进槽（这是唯一允许的联网操作）；如果你自带生图工具，也可以按 \`${figwishCmd} assets intent.json\` 给出的提示生成占位图，再用 \`asset set … --generated\` 放进槽。绝不能去找这篇论文的原图。
+6. 重点：用 marks 把方法的机制画在图上（窗口、重叠区、通过/失败、扫描方向等），关键结果用 size 放大。
 ` + tail;
 }
 
