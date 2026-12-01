@@ -1,0 +1,33 @@
+{
+  "brief": "AnyStitch 用 3D 几何给参考 token 编码投影位置（HPRoPE），再用 DiT 在全景画布上逐窗口自回归生成。",
+  "skeleton": "pipeline",
+  "caption": "AnyStitch overview. A feed-forward 3D model estimates depth and camera pose for the unordered input views. Hierarchical Projected RoPE (HPRoPE) assigns each reference token its projected panorama position (dense per-pixel and planar median depth heads). The DiT then fills the panorama canvas window by window, conditioning on input tokens, noisy tokens and memory tokens from the overlap with already generated windows.",
+  "figure": { "width": "double", "direction": "right" },
+  "groups": [
+    { "id": "geo", "label": "3D Geometry", "tone": "blue" },
+    { "id": "rope", "label": "Projected RoPE", "tone": "green" },
+    { "id": "gen", "label": "Spatial Autoregression", "tone": "red" }
+  ],
+  "nodes": [
+    { "id": "views", "label": "Input views", "kind": "input", "draw": "photos", "group": "geo" },
+    { "id": "ff", "label": "3D Feed-Forward Model", "shape": "tall", "state": "frozen", "group": "geo" },
+    { "id": "depth", "label": "Depth & Pose", "kind": "data", "draw": "depth", "count": 2, "group": "geo" },
+    { "id": "hprope", "label": "HPRoPE", "shape": "tall", "emphasis": true, "group": "rope" },
+    { "id": "tok", "label": "Input tokens", "kind": "tensor", "draw": "tokens", "count": 5, "group": "rope" },
+    { "id": "canvas", "label": "Noisy canvas", "kind": "data", "draw": "noise", "group": "gen" },
+    { "id": "dit", "label": "AnyStitch DiT", "shape": "tall", "state": "trainable", "group": "gen" },
+    { "id": "mem", "label": "Memory", "kind": "tensor", "draw": "tokens", "count": 3, "tone": "orange", "group": "gen" },
+    { "id": "pano", "label": "Panorama", "kind": "output", "draw": "photo", "group": "gen" }
+  ],
+  "edges": [
+    { "from": "views", "to": "ff" },
+    { "from": "ff", "to": "depth" },
+    { "from": "depth", "to": "hprope" },
+    { "from": "hprope", "to": "tok" },
+    { "from": "tok", "to": "dit" },
+    { "from": "canvas", "to": "dit" },
+    { "from": "dit", "to": "pano" },
+    { "from": "pano", "to": "mem", "kind": "aux", "label": "overlap" },
+    { "from": "mem", "to": "dit" }
+  ]
+}

@@ -4,10 +4,11 @@
 
 > Intent in, publication-grade editable vector figure out — for Claude Code, Codex, WorkBuddy, Antigravity, Doubao, Trae, Cursor and any agent that can run a command.
 
+<p align="center"><img src="docs/gallery/panorama-stitching.png" width="760" alt="全景拼接方法图（figwish 生成）"></p>
 <p align="center"><img src="docs/gallery/clip.png" width="640" alt="CLIP 双分支对比学习示意图（figwish 生成）"></p>
 <p align="center"><img src="docs/gallery/vlm-latent-reasoning.png" width="640" alt="VLM 隐空间推理示意图（figwish 生成）"></p>
 
-上面两张图都由大约 40 行意图 JSON 生成，全程没有手写任何坐标（[clip.json](examples/clip.json)、[vlm-latent-reasoning.json](examples/vlm-latent-reasoning.json)）。
+上面三张图都由 30–50 行意图 JSON 生成，全程没有手写任何坐标（[panorama-stitching.json](examples/panorama-stitching.json)、[clip.json](examples/clip.json)、[vlm-latent-reasoning.json](examples/vlm-latent-reasoning.json)）。
 
 ## 为什么做这个
 
@@ -21,7 +22,9 @@ figwish 把工作拆成两半：
 | 选骨架（双分支 / 编码-解码 / 训练-推理 …） | 两级自动排版：组内用 ELK，组间按数据流分列堆叠 |
 | 列出分组、模块、数据流、冻结/训练状态 | 正交走线，留出专用通道；梯度等反馈线从外道绕行 |
 | 按 QA 报告修改意图 | 克制的配色和统一线宽，徽章、张量、运算符等组件 |
-| | QA 门禁：重叠、溢出、穿模、标签碰撞、缩放到栏宽后的字号 |
+| 说清每份数据"长什么样"（照片 / 特征图 / token / 深度 / 掩码 / 图标…） | 26 种可编辑矢量示意、300 个 MIT 图标、开放许可照片检索（CC0/公有领域/CC BY，自动记录署名） |
+| | 论文版式：编号阶段从左到右排成横条，主干竖条、编码器梯形，数据画成"图 + 图注" |
+| | QA 门禁：重叠、溢出、穿模、标签碰撞、缩放到栏宽后的字号、**字数超标、缺少示意元素、主线不简明** |
 | | 导出真矢量 SVG、PDF（可直接进 LaTeX）和 PNG |
 
 **模型越弱，收益越大**：Agent 只需要写结构，而结构正是语言模型擅长的部分。
@@ -75,6 +78,8 @@ Agent 会读仓库根目录的 [`AGENTS.md`](AGENTS.md)，再按 [`skills/figwis
 figwish guide                     给 Agent 的完整作图流程
 figwish example [名称]            示例意图
 figwish schema                    意图 IR 的 JSON Schema
+figwish icons [关键词]            内置图标
+figwish asset find "<英文描述>"   下载开放许可照片到 assets/（记录来源与许可）
 figwish validate <intent.json>    只校验意图
 figwish render <intent.json> [-o 目录] [--png] [--pdf] [--json]
 figwish doctor                    检查环境
