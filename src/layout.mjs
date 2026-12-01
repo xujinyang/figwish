@@ -8,6 +8,8 @@
 import ELK from 'elkjs/lib/elk.bundled.js';
 import { FONT, SPACE, TONE_ORDER, ROUTE, CARD, VIS } from './theme.mjs';
 import { pictureSize, frameless } from './picture.mjs';
+import { spineLayout } from './spine.mjs';
+const useSpine = process.env.FIGWISH_LAYOUT !== 'elk';
 import { measureAll } from './measure.mjs';
 import { refineRoutes, attachCirclePorts, segmentHitsBox, simplify, routeSegments } from './routes.mjs';
 
@@ -168,6 +170,15 @@ export async function layout(ir, page) {
       continue;
     }
     const gid = u.slice(2), g = groupById[gid];
+    // Stages that flow left to right with no nested groups use the spine layout (see spine.mjs).
+    const stageIds = ir.nodes.filter((n) => n.group === gid).map((n) => n.id);
+    const nested = ir.groups.some((x) => x.parent === gid);
+    if (useSpine && R && !nested && (g.direction || ir.figure.direction) === 'right' && stageIds.length >= 2 && stageIds.length <= 14) {
+      const sl = spineLayout({ ids: stageIds, E: inner.get(u), size, outEdges: cross.filter((e) => unitOf(e.from) === u), inEdges: cross.filter((e) => unitOf(e.to) === u),
+        labelDims, titleW: groupLabelW(gid), hasTitle: !!g.label });
+      units[u] = { id: u, nodes: sl.nodes, groups: [{ id: gid, ...sl.box }], edges: sl.edges, box: sl.box, exits: sl.exits, entries: sl.entries, axisY: 0 };
+      continue;
+    }
     const pad = SPACE.groupPad, padTop = g.label ? SPACE.groupTitle + 6 : pad;
     const dirOf = (gg) => ((gg.direction || ir.figure.direction) === 'down' ? 'DOWN' : 'RIGHT');
     const compound = new Map();
@@ -303,6 +314,7 @@ export async function layout(ir, page) {
   // A banner of stages (one panel per layer, left to right): give all panels the same top and bottom,
   // so titles line up and the figure reads as one strip.
   if (R && byLayer.every((us) => us.length === 1) && unitIds.filter((u) => u.startsWith('g:')).length >= 2) {
+    for (const u of unitIds) { const b = units[u].box; offset[u][1] = -(units[u].axisY ?? (b.y + b.h / 2)); }
     const panels = unitIds.filter((u) => u.startsWith('g:') && groupById[u.slice(2)].style !== 'plain');
     const top = Math.min(...panels.map((u) => units[u].box.y + offset[u][1]));
     const bot = Math.max(...panels.map((u) => units[u].box.y + units[u].box.h + offset[u][1]));
