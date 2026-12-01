@@ -1,3 +1,6 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 // One rubric for humans and AI judges, so their opinions can be compared and merged.
 export const DIMS = [
   { key: 'faithful', name: '忠实', desc: '模块、数据流、训练/推理关系与方法描述一致；没有漏掉关键模块，也没有臆造' },
@@ -42,7 +45,9 @@ export const VS_ORIGINAL = [
 ];
 
 export function rubricMarkdown() {
-  return `## 评分标准（1–5 分）
+  const hf = join(dirname(fileURLToPath(import.meta.url)), '..', 'taste', 'human-feedback.md');
+  const human = existsSync(hf) ? readFileSync(hf, 'utf8').replace(/^# /, '## ') + '\n' : '';
+  return `${human}## 评分标准（1–5 分）
 
 ${DIMS.map((d) => `- **${d.key}（${d.name}）**：${d.desc}`).join('\n')}
 
