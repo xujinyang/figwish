@@ -74,7 +74,12 @@ export function spineLayout({ ids, E, size, outEdges, inEdges, labelDims, titleW
     const W = Math.max(...ids.map((id) => SZ(id).w));
     for (const id of ids) { const m = SZ(id); pos.set(id, { x: (W - m.w) / 2, y: y - tot / 2, w: m.w, h: m.h, axis: m._axis }); y += m.h + V_GAP * 0.6; }
   }
-  for (const id of ids) if (!column && !visited.has(id)) sat.set(id, { anchor: spine[Math.min(spine.length - 1, Math.max(0, spine.findIndex((s) => idx[s] > idx[id]) - 1))] || spine[0], side: 'bottom', depth: 1, parent: null });
+  // nodes not connected inside the stage: next to where they leave (exit side) or enter (entry side)
+  for (const id of ids) if (!column && !visited.has(id)) {
+    if (crossOut.has(id) && !crossIn.has(id)) sat.set(id, { anchor: spine[spine.length - 1], side: 'top', depth: 1, parent: null });
+    else if (crossIn.has(id)) sat.set(id, { anchor: spine[0], side: 'top', depth: 1, parent: null });
+    else sat.set(id, { anchor: spine[Math.min(spine.length - 1, Math.max(0, spine.findIndex((s) => idx[s] > idx[id]) - 1))] || spine[0], side: 'bottom', depth: 1, parent: null });
+  }
 
   // rows of satellites per (anchor, side, depth)
   const rows = new Map();
