@@ -2,7 +2,7 @@
 // A slot is a picture the figure needs ("robot-arm", "input-scene"). Users replace slots with their own material;
 // image models only ever produce clearly marked placeholders.
 import { existsSync, readFileSync, writeFileSync, mkdirSync, unlinkSync, copyFileSync } from 'node:fs';
-import { dirname, join, resolve, extname } from 'node:path';
+import { dirname, join, resolve, extname, basename } from 'node:path';
 import { SLOT_EXTS, slotInfo } from './assets.mjs';
 
 export const GEN_STYLE = 'Clean flat 3D illustration for a computer-science paper figure: one centered subject, soft pastel colors, gentle shading, plain white background, no text, no letters, no labels, no watermark.';
@@ -75,6 +75,10 @@ export async function setSlot(intentPath, slot, file, { kind = 'user', source = 
   else { name = `${slot}.png`; writeFileSync(join(base, 'assets', name), await shrink(buf, ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg')); }
   const credits = readCredits(base);
   for (const e of SLOT_EXTS) delete credits[`${slot}${e}`];
+  // a file fetched with `asset find` carries its licence along into the slot
+  const srcCf = join(dirname(resolve(file)), 'CREDITS.json');
+  const found = kind === 'user' && existsSync(srcCf) ? JSON.parse(readFileSync(srcCf, 'utf8'))[basename(file)] : null;
+  if (found?.license) { credits[name] = { kind: 'openverse', ...found, setAt: new Date().toISOString() }; writeFileSync(creditsPath(base), JSON.stringify(credits, null, 1)); return join(base, 'assets', name); }
   credits[name] = { kind, source: source || (kind === 'user' ? 'provided by the author' : ''), ...(prompt ? { prompt } : {}), setAt: new Date().toISOString() };
   writeFileSync(creditsPath(base), JSON.stringify(credits, null, 1));
   return join(base, 'assets', name);
