@@ -270,7 +270,9 @@ $('#submit').onclick = async () => {
   p.done = true; p.candidates.forEach((c) => { c.mine = { ...state[c.token], best: state.__best === c.token }; });
   revealed = r.reveal; showReveal(p); pills(); toast(`已保存 ${r.saved} 条`);
 };
-$('#next').onclick = () => { if (cur < VIEW.papers.length - 1) { cur++; render(); window.scrollTo(0, 0); } else toast('已经是最后一篇'); };
+const unsaved = () => { const p = VIEW?.papers?.[cur]; return !!(p && !p.done && p.candidates.some((c) => state[c.token]?.scores && Object.values(state[c.token].scores).some(Boolean))); };
+window.addEventListener('beforeunload', (e) => { if (unsaved()) { e.preventDefault(); e.returnValue = ''; } });
+$('#next').onclick = () => { if (unsaved() && !confirm('这篇的打分还没提交（要点“提交并揭晓”才会保存）。仍然跳到下一篇？')) return; if (cur < VIEW.papers.length - 1) { cur++; render(); window.scrollTo(0, 0); } else toast('已经是最后一篇'); };
 $('#flag').onclick = async () => {
   const reason = prompt('这篇有什么问题？（例如：原图不是方法框架图 / 方法文字抽取错了）');
   if (!reason) return;
