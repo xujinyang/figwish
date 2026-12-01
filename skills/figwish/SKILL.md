@@ -80,6 +80,52 @@ figwish asset find "aerial photo of damaged buildings" -o assets --n 4
 ```
 它从 Openverse 下载 CC0 / 公有领域 / CC BY 许可的缩略图到 `assets/`，并在 `assets/CREDITS.json` 记录来源。**先打开图片看一眼**再用，然后写 `"image": "assets/xxx.jpg"`（路径相对 intent.json；可以是 1–4 个路径的数组）。CC BY 图片的署名会自动写进 `*.caption.txt`。**不要**使用论文原图或来源不明的图片。
 
+## 3.5 画"机制"，不只画"名词"（拉开与普通流程图差距的关键）
+
+原图之所以好懂，是因为它把**方法怎么工作**画在图上：画布上框出当前窗口、标出重叠区，两张掩码叠起来判断通过与否，一串帧中间用省略号。figwish 用三样东西表达这些：
+
+**a) `marks`：在图片上做标注**（坐标是相对图片的 0–1 比例，或位置名）
+
+```json
+{ "id": "canvas", "label": "Canvas", "kind": "data", "draw": "noise", "size": "XL",
+  "marks": [
+    { "type": "box", "at": [0.45, 0.2, 0.4, 0.6], "label": "Window", "style": "dashed", "tone": "teal" },
+    { "type": "region", "at": [0.45, 0.2, 0.12, 0.6], "label": "Memory", "tone": "red" },
+    { "type": "arrow", "at": [0.1, 0.9, 0.4, 0.9] }
+  ] }
+```
+
+| type | 含义 | at |
+|---|---|---|
+| `box` | 框出区域（窗口、裁剪、关注区） | [x, y, w, h] 或 `left right top bottom center top-left … full` |
+| `region` | 半透明高亮区域（重叠、掩码、记忆） | 同上 |
+| `arrow` | 图内箭头（扫描方向、运动、对应关系） | [x1, y1, x2, y2] |
+| `dot` | 关键点、采样点 | 同 box（取中心） |
+| `check` / `cross` | 通过 / 失败 | 同 box（取中心） |
+| `grid` | 切块、patch 划分（`n` 格） | 默认整张 |
+
+**b) `size`：主角画大**。`S | M | L | XL`。全图最关键的一两张图（核心中间结果、最终输出）用 `L` 或 `XL`，次要的用 `S`。
+
+**c) `count` + `arrange`：多帧 / 多视图**。`arrange: "column"` 或 `"row"`，数量 ≥ 4 时自动画成"两张 + ⋯ + 一张"；`"deck"`（默认）画成叠放的一摞。
+
+## 3.6 素材槽：需要真实图片的地方留"槽"，由作者替换
+
+照片、渲染图、实验截图这类素材，**不要**指望内置示意能代替，也**不能**把生成图当成最终素材。做法是：
+
+```json
+{ "id": "views", "label": "Input views", "kind": "input", "slot": "input-views",
+  "prompt": "overlapping street photos of a canal city", "draw": "photo", "count": 4, "arrange": "column" }
+```
+
+- `slot`：槽名（小写字母、数字、连字符）。图片放在 `assets/<slot>.png|jpg|webp|svg`。
+- 槽是空的时候，用 `draw` 的矢量示意占位，并加橙色虚线框提醒；报告会给出 `asset-missing` 提示。
+- `prompt`：一句英文画面描述，用来生成**占位图**。
+- `figwish assets intent.json`：列出所有槽和状态，并写出 `assets/REQUESTS.md`（生图提示和替换方法）。
+- 作者替换：`figwish asset set intent.json <槽名> <图片>`。
+- 占位图：`figwish asset gen intent.json`（需要 OPENAI_API_KEY，默认 gpt-image-2）；或者你自带生图工具时，按 REQUESTS.md 的提示生成，再用 `figwish asset set intent.json <槽名> <图片> --generated` 放进去。
+- 开放许可照片：`figwish asset find "<英文描述>"` 下载后，用 `asset set` 放进槽。
+- 交付时告诉用户哪些槽还是占位图，需要换成真实素材。
+
 ## 4. 写意图 JSON
 
 完整字段见 `figwish schema`，示例见 `figwish example clip`。
@@ -119,7 +165,11 @@ figwish asset find "aerial photo of damaged buildings" -o assets --n 4
 | `nodes[].draw` | 见第 3 节表格 | 内置矢量示意 |
 | `nodes[].icon` | 图标名 | 内置图标 |
 | `nodes[].image` | 路径或路径数组 | 真实照片（用 `asset find` 获取） |
-| `nodes[].count` | 1–8 | 叠几张（photo/doc/…）或几个方块（tokens/feature-map） |
+| `nodes[].count` | 1–8 | 几帧（photo/doc/…）或几个方块（tokens/feature-map） |
+| `nodes[].arrange` | `deck` / `row` / `column` | 多帧的排法：叠放 / 横排 / 竖排（≥4 帧自动加省略号） |
+| `nodes[].size` | `S` / `M` / `L` / `XL` | 图片大小，主角画大 |
+| `nodes[].marks` | 见 3.5 | 图上的框、高亮区、箭头、勾叉、网格 |
+| `nodes[].slot` / `prompt` | 槽名 / 英文描述 | 素材槽，见 3.6 |
 | `nodes[].shape` | `box` `tall` `trapezoid` `trapezoid-rev` `pill` `plain` | `tall` 竖长条（主干网络、大模型），`trapezoid` 编码器，`trapezoid-rev` 解码器，`plain` 不画框 |
 | `nodes[].state` | `frozen` / `trainable` / `shared` | 雪花 / 火焰 / 链环 |
 | `nodes[].sub` | ≤ 3 个词 | 只放型号或符号（`ViT-B/16`、`×N`、`L×L`） |

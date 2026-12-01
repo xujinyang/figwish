@@ -14,7 +14,7 @@ const argv = process.argv.slice(2);
 const cmd = argv[0];
 const flag = (n) => argv.includes(`--${n}`);
 const opt = (n, short) => { const i = argv.findIndex((a) => a === `--${n}` || (short && a === `-${short}`)); return i >= 0 ? argv[i + 1] : undefined; };
-const positional = () => argv.slice(1).filter((a, i, arr) => !a.startsWith('-') && !['-o', '--out', '--name'].includes(arr[i - 1]));
+const positional = () => argv.slice(1).filter((a, i, arr) => !a.startsWith('-') && !['-o', '--out', '--name', '--slot', '--source', '--n', '--license'].includes(arr[i - 1]));
 
 function readSpec(p) {
   if (!p) { console.error('用法: figwish render <intent.json> [-o 输出目录] [--png] [--pdf]'); process.exit(2); }
@@ -37,6 +37,9 @@ const HELP = `figwish ${VERSION} — 许愿出图：只写意图，不写坐标
   figwish icons [关键词]        列出内置图标（彩色 Fluent Emoji / 线框 Tabler，均为 MIT）
   figwish asset find "<英文描述>" [-o assets] [--n 4] [--license cc0,pdm,by]
                                 从 Openverse 搜开放许可图片的缩略图，下到 assets/ 并记录署名
+  figwish assets <intent.json>  列出素材槽（需要真实图片的位置）及生图提示
+  figwish asset set <intent.json> <槽名> <图片> [--generated]   把素材放进槽（自己的素材 / AI 占位）
+  figwish asset gen <intent.json> [--slot 槽名]   用 OPENAI_API_KEY 调 gpt-image-2 生成占位图
   figwish doctor                检查运行环境
   figwish lab                   进化实验室：找论文、多 Agent 对照、人机评审、改进引擎（见 lab/README.md）
 
@@ -85,7 +88,36 @@ async function main() {
   ${pick(idx.line).join('  ')}`);
       return 0;
     }
+    case 'assets': {
+      const { writeRequests } = await import('../src/slots.mjs');
+      const p = positional()[0];
+      if (!p) { console.error('用法: figwish assets <intent.json>'); return 2; }
+      const r = writeRequests(p);
+      if (!r.slots.length) { console.log('这张图没有素材槽（节点里写 "slot": "名字" 来声明一张需要真实素材的图片）'); return 0; }
+      const tag = { missing: '缺图·用矢量占位', generated: 'AI 生成占位', user: '作者素材', openverse: '开放许可图片' };
+      for (const x of r.slots) console.log(`  ${x.slot.padEnd(20)} ${(tag[x.status] || x.status).padEnd(10)} ${x.file || ''}`);
+      console.log(`
+生图提示和替换方法：${r.md}`);
+      return 0;
+    }
     case 'asset': {
+      const sub = positional()[0];
+      if (sub === 'set') {
+        const { setSlot } = await import('../src/slots.mjs');
+        const [, p, slot, f] = positional();
+        if (!p || !slot || !f) { console.error('用法: figwish asset set <intent.json> <槽名> <图片> [--generated] [--source 来源]'); return 2; }
+        const out = await setSlot(p, slot, f, { kind: flag('generated') ? 'generated' : 'user', source: opt('source') || '' });
+        console.log(`已放入 ${out}${flag('generated') ? '（标记为 AI 生成占位图）' : ''}。重新 render 即可生效。`);
+        return 0;
+      }
+      if (sub === 'gen') {
+        const { genSlots } = await import('../src/slots.mjs');
+        const p = positional()[1];
+        if (!p) { console.error('用法: figwish asset gen <intent.json> [--slot 槽名] [--force]'); return 2; }
+        const done = await genSlots(p, { only: opt('slot') || null, force: flag('force') });
+        console.log(done.length ? `生成 ${done.length} 张占位图。重新 render 即可生效；投稿前请换成真实素材。` : '没有生成新图片');
+        return 0;
+      }
       const { findImages } = await import('../src/assets.mjs');
       if (positional()[0] !== 'find' || !positional()[1]) { console.error('用法: figwish asset find "<英文描述>" [-o assets] [--n 4] [--license cc0,pdm,by]'); return 2; }
       const outDir = opt('out', 'o') || 'assets';

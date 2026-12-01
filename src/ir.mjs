@@ -13,6 +13,14 @@ export const TONE_NAMES = ['blue', 'orange', 'green', 'purple', 'teal', 'red', '
 export const WIDTHS = ['single', 'double', 'slide'];
 export const DIRECTIONS = ['right', 'down'];
 export const SHAPES = ['box', 'tall', 'trapezoid', 'trapezoid-rev', 'plain', 'pill'];
+export const SIZES = ['S', 'M', 'L', 'XL'];
+export const ARRANGES = ['deck', 'row', 'column'];
+export const MARK_TYPES = ['box', 'region', 'arrow', 'dot', 'check', 'cross', 'grid', 'label'];
+export const AT_NAMES = {
+  center: [0.3, 0.3, 0.4, 0.4], left: [0.06, 0.2, 0.38, 0.6], right: [0.56, 0.2, 0.38, 0.6], top: [0.2, 0.06, 0.6, 0.38], bottom: [0.2, 0.56, 0.6, 0.38],
+  'top-left': [0.06, 0.06, 0.4, 0.4], 'top-right': [0.54, 0.06, 0.4, 0.4], 'bottom-left': [0.06, 0.54, 0.4, 0.4], 'bottom-right': [0.54, 0.54, 0.4, 0.4], full: [0, 0, 1, 1],
+};
+const SLOT_RE = /^[a-z0-9][a-z0-9-]{0,40}$/;
 export { DRAWINGS };
 
 // Word count as a reader sees it: latin words, or ~2 CJK characters per word.
@@ -28,7 +36,7 @@ const KEYS = {
   root: ['$schema', 'brief', 'skeleton', 'figure', 'groups', 'nodes', 'edges', 'notes', 'caption'],
   figure: ['width', 'direction', 'title', 'lang', 'numbered'],
   group: ['id', 'label', 'tone', 'parent', 'direction', 'style'],
-  node: ['id', 'label', 'sub', 'kind', 'group', 'state', 'tone', 'op', 'tokens', 'emphasis', 'glyph', 'details', 'icon', 'image', 'draw', 'shape', 'count'],
+  node: ['id', 'label', 'sub', 'kind', 'group', 'state', 'tone', 'op', 'tokens', 'emphasis', 'glyph', 'details', 'icon', 'image', 'draw', 'shape', 'count', 'slot', 'prompt', 'marks', 'size', 'arrange'],
   edge: ['from', 'to', 'kind', 'label'],
 };
 const ID_RE = /^[A-Za-z][A-Za-z0-9_-]*$/;
@@ -161,6 +169,37 @@ export function validate(input) {
       else node.image = list.map((x) => x.trim());
     }
     if (node.image.length && node.draw) W(p, '同时写了 image 和 draw，只会画 image');
+    // asset slot: a named picture the user (or an image model) supplies later as assets/<slot>.png
+    node.slot = null; node.prompt = ''; node.marks = []; node.size = 'M'; node.arrange = 'deck';
+    if (n.slot !== undefined) {
+      if (typeof n.slot !== 'string' || !SLOT_RE.test(n.slot)) E(`${p}.slot`, `slot "${n.slot}" 不合法：用小写字母、数字和连字符，例如 "robot-arm"`);
+      else node.slot = n.slot;
+      if (node.image.length) W(p, '同时写了 slot 和 image：slot 优先（文件放在 assets/<slot>.png）');
+    }
+    if (n.prompt !== undefined) {
+      if (typeof n.prompt !== 'string' || !n.prompt.trim()) E(`${p}.prompt`, 'prompt 写成一句英文画面描述，用于生成占位素材');
+      else node.prompt = n.prompt.trim();
+      if (!n.slot) W(`${p}.prompt`, 'prompt 只在有 slot 时使用');
+    }
+    node.size = enumCheck(n.size, SIZES, `${p}.size`, 'M');
+    node.arrange = enumCheck(n.arrange, ARRANGES, `${p}.arrange`, 'deck');
+    if (n.marks !== undefined) {
+      if (!Array.isArray(n.marks) || n.marks.length > 8) E(`${p}.marks`, 'marks 是 1–8 个标注的数组');
+      else n.marks.forEach((m, j) => {
+        const q = `${p}.marks[${j}]`;
+        if (!m || typeof m !== 'object') return E(q, '标注写成对象 {type, at, label?}');
+        unknown(m, ['type', 'at', 'label', 'tone', 'style', 'n'], q);
+        const type = enumCheck(m.type, MARK_TYPES, `${q}.type`, null);
+        if (!type) return;
+        let at = m.at;
+        if (typeof at === 'string') { if (!AT_NAMES[at]) return E(`${q}.at`, `at 可写位置名 ${Object.keys(AT_NAMES).join(' | ')}，或 0–1 之间的 [x, y, w, h]（箭头为 [x1, y1, x2, y2]）`); at = AT_NAMES[at]; }
+        else if (at === undefined && type === 'grid') at = [0, 0, 1, 1];
+        else if (!Array.isArray(at) || at.length !== 4 || at.some((v) => typeof v !== 'number' || v < -0.05 || v > 1.05)) return E(`${q}.at`, 'at 写成 0–1 之间的 [x, y, w, h]（相对图片；箭头为 [x1, y1, x2, y2]），或位置名如 "right"');
+        if (m.label !== undefined && (typeof m.label !== 'string' || wordCount(m.label) > 3)) W(`${q}.label`, '标注文字最多 3 个词');
+        node.marks.push({ type, at, label: typeof m.label === 'string' ? m.label : '', tone: enumCheck(m.tone, TONE_NAMES, `${q}.tone`, null), style: m.style === 'dashed' ? 'dashed' : 'solid', n: Number.isInteger(m.n) ? Math.max(2, Math.min(8, m.n)) : 4 });
+      });
+      if (node.marks.length && !(node.image.length || node.draw || node.slot)) W(`${p}.marks`, 'marks 画在图片上：需要同时有 image、draw 或 slot');
+    }
     if ((n.glyph !== undefined || n.details !== undefined) && !CARD_KINDS.includes(kind)) {
       E(p, 'glyph 和 details 只支持 module、input、output、data；请选择对应 kind 或移除这两个字段');
     }

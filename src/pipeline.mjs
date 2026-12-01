@@ -7,13 +7,20 @@ import { layout } from './layout.mjs';
 import { renderSVG } from './render.mjs';
 import { extractInPage, extractFromLayout, runChecks } from './check.mjs';
 import { launch, findBrowser } from './browser.mjs';
-import { loadImage, creditsFor } from './assets.mjs';
+import { loadImage, creditsFor, slotInfo } from './assets.mjs';
 
 export async function renderFigure(spec, { outDir = 'out', name = 'figure', png = false, pdf = false, browser = true, baseDir = '.' } = {}) {
   const v = validate(spec);
   if (!v.ir) return { ok: false, stage: 'validate', errors: v.errors, warnings: v.warnings };
   const ir = v.ir;
   const imgErrors = [];
+  const slots = [];
+  for (const n of ir.nodes) if (n.slot) {
+    const s = slotInfo(n.slot, baseDir);
+    slots.push({ node: n.id, slot: n.slot, status: s.status, file: s.file, prompt: n.prompt });
+    if (s.file) { n.image = [s.rel]; }
+    else { n.image = []; n._placeholder = true; if (!n.draw && !n.icon) n.draw = 'photo'; }
+  }
   for (const n of ir.nodes) if (n.image.length) {
     n._img = n.image.map((p) => loadImage(p, baseDir));
     const bad = n._img.find((x) => x.error);
@@ -46,7 +53,12 @@ export async function renderFigure(spec, { outDir = 'out', name = 'figure', png 
     const files = { svg: svgPath };
     if (page && png) { const p = join(outDir, `${name}.png`); writeFileSync(p, await page.screenshot({ width: L.width, height: L.height, scale: 3 })); files.png = p; }
     if (page && pdf) { const p = join(outDir, `${name}.pdf`); writeFileSync(p, await page.pdf({ width: L.width, height: L.height })); files.pdf = p; }
-    const credits = creditsFor(ir.nodes.flatMap((n) => n.image), baseDir);
+    for (const s of slots) {
+      if (s.status === 'missing') report.warnings.push({ code: 'asset-missing', msg: `素材槽 ${s.slot}（节点 ${s.node}）还没有图片，暂用矢量示意占位（橙色虚线框）`, fix: `放入自己的素材：figwish asset set <intent.json> ${s.slot} <图片文件>；或按 figwish assets <intent.json> 列出的提示生成占位图`, ids: [s.node] });
+      if (s.status === 'generated') report.warnings.push({ code: 'asset-generated', msg: `素材槽 ${s.slot} 是 AI 生成的占位图`, fix: `投稿前换成真实素材：figwish asset set <intent.json> ${s.slot} <图片文件>`, ids: [s.node] });
+    }
+    report.info.slots = slots.map(({ slot, status, node }) => ({ slot, status, node }));
+    const credits = creditsFor(ir.nodes.flatMap((n) => n.image), baseDir).filter((c) => c.kind !== 'user');
     if (ir.caption || credits.length) {
       const p = join(outDir, `${name}.caption.txt`);
       const credit = credits.filter((c) => !/^(CC0|PDM)/.test(c.license)).map((c) => `${c.title || c.image} by ${c.creator || 'unknown'} (${c.license}, ${c.source})`);

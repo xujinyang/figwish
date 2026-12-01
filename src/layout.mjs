@@ -7,7 +7,7 @@
 // The agent never supplies coordinates.
 import ELK from 'elkjs/lib/elk.bundled.js';
 import { FONT, SPACE, TONE_ORDER, ROUTE, CARD, VIS } from './theme.mjs';
-import { DRAWINGS } from './draw.mjs';
+import { pictureSize, frameless } from './picture.mjs';
 import { measureAll } from './measure.mjs';
 import { refineRoutes, attachCirclePorts, segmentHitsBox, simplify, routeSegments } from './routes.mjs';
 
@@ -32,26 +32,7 @@ function resolveTones(ir) {
 }
 
 // Size of the picture part of a node (image / drawing / icon), or null.
-export function pictureSize(n) {
-  if (n.image?.length && n._img?.length) {
-    if (n._img.length === 1) {
-      const ar = n._img[0].w / n._img[0].h, h = VIS.imageH, w = Math.max(30, Math.min(VIS.imageMaxW, h * ar));
-      const k = (n.count || 1) - 1;
-      return { w: w + k * VIS.deck, h: h + k * VIS.deck };
-    }
-    const h = VIS.stackH, ws = n._img.map((im) => Math.max(26, Math.min(VIS.imageMaxW, h * (im.w / im.h))));
-    return { w: Math.max(...ws), h: n._img.length * h + (n._img.length - 1) * VIS.stackGap };
-  }
-  if (n.draw) {
-    const [w, h] = DRAWINGS[n.draw];
-    const deck = ['photo', 'doc', 'text', 'mask', 'depth', 'noise', 'heatmap', 'map', 'code', 'scene3d', 'cube'].includes(n.draw) && n.count > 1 ? (n.count - 1) * VIS.deck : 0;
-    return { w: w + deck, h: h + deck };
-  }
-  if (n.icon && frameless(n)) return { w: VIS.icon, h: VIS.icon };
-  return null;
-}
-// Data-like nodes with a picture are drawn the way papers do: picture + caption, no box.
-export const frameless = (n) => n.shape === 'plain' || ((n.image?.length || n.draw || n.icon) && ['input', 'output', 'data', 'tensor', 'note'].includes(n.kind));
+export { pictureSize, frameless };
 
 function measureNode(n, ws, horizontal = true) {
   const nl = lines(n.label).length, ns = lines(n.sub).length;

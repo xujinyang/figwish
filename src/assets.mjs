@@ -88,6 +88,20 @@ export function loadImage(p, baseDir = '.') {
   return { href: `data:${MIME[ext]};base64,${buf.toString('base64')}`, ...imageSize(buf, ext), file };
 }
 
+// ---------- asset slots: assets/<slot>.{png,jpg,jpeg,webp,svg} next to the intent; provenance in assets/CREDITS.json
+export const SLOT_EXTS = ['.png', '.jpg', '.jpeg', '.webp', '.svg'];
+export function slotInfo(slot, baseDir = '.') {
+  for (const ext of SLOT_EXTS) {
+    const rel = `assets/${slot}${ext}`, file = resolve(baseDir, rel);
+    if (existsSync(file)) {
+      const cf = resolve(baseDir, 'assets', 'CREDITS.json');
+      const c = existsSync(cf) ? JSON.parse(readFileSync(cf, 'utf8'))[`${slot}${ext}`] : null;
+      return { status: c?.kind || (c?.license ? 'openverse' : 'user'), file, rel, credit: c };
+    }
+  }
+  return { status: 'missing', file: null, rel: null };
+}
+
 // ---------- open-licence image search (Openverse: CC0 / public domain / CC BY by default)
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'img';
 

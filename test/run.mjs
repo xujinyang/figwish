@@ -36,6 +36,21 @@ await t('unknown icon is rejected with suggestions; drawings and shapes validate
   assert.equal(ok.ir.nodes[0].icon.set, 'color');
   assert.equal(ok.ir.nodes[2].icon.set, 'line');
 });
+await t('marks, size, arrange and slots validate and lay out', async () => {
+  const spec = { nodes: [
+    { id: 'v', label: 'Views', kind: 'input', slot: 'views', prompt: 'street photos', draw: 'photo', count: 5, arrange: 'column' },
+    { id: 'c', label: 'Canvas', kind: 'data', draw: 'noise', size: 'XL', marks: [{ type: 'box', at: 'right', label: 'Window' }, { type: 'arrow', at: [0.1, 0.9, 0.5, 0.9] }, { type: 'check', at: 'top-left' }] },
+  ], edges: [{ from: 'v', to: 'c' }] };
+  const v = validate(spec);
+  assert.ok(v.ir, JSON.stringify(v.errors));
+  assert.equal(v.ir.nodes[1].marks.length, 3);
+  assert.equal(validate({ nodes: [{ id: 'x', draw: 'photo', marks: [{ type: 'box', at: 'somewhere' }] }] }).ir, null);
+  assert.equal(validate({ nodes: [{ id: 'x', slot: 'Bad Slot' }] }).ir, null);
+  const L = await layout(v.ir, null);
+  const big = L.nodes.find((n) => n.id === 'c'), small = L.nodes.find((n) => n.id === 'v');
+  assert.ok(big.pic.w > 70, 'XL picture is enlarged');
+  assert.ok(small.pic.h > small.pic.f.h * 2.5, 'column of frames with ellipsis');
+});
 await t('text budget and missing visuals fail QA', async () => {
   const long = 'a very long explanatory module label here';
   const { ir } = validate({ nodes: Array.from({ length: 6 }, (_, i) => ({ id: `n${i}`, label: long, sub: long })), edges: Array.from({ length: 5 }, (_, i) => ({ from: `n${i}`, to: `n${i + 1}` })) });

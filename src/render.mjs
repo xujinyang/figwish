@@ -4,7 +4,7 @@
 import { FONT, TONES, INK, SPACE, EDGE_STYLES, CARD, VIS } from './theme.mjs';
 import { drawing, DRAWINGS } from './draw.mjs';
 import { iconMarkup } from './assets.mjs';
-import { frameless } from './layout.mjs';
+import { frameless, pictureMarkup } from './picture.mjs';
 import { nodeGlyph } from './glyphs.mjs';
 import { xmlText } from './text.mjs';
 
@@ -59,37 +59,6 @@ function flame(x, y, c) {
 }
 function linkGlyph(x, y, c) {
   return `<g data-fw-badge="shared" fill="none" stroke="${c}" stroke-width="1"><rect x="${f(x - 4.5)}" y="${f(y - 2)}" width="5" height="4" rx="2"/><rect x="${f(x - 0.5)}" y="${f(y - 2)}" width="5" height="4" rx="2"/></g>`;
-}
-
-// The picture part of a node: embedded image(s), a procedural drawing, or a large icon.
-function pictureMarkup(n, x, y, pic, T) {
-  let out = '';
-  if (n._img?.length) {
-    const img = (im, ix, iy, iw, ih, k) => {
-      const id = `fw-clip-${n.id}-${k}`;
-      return `<clipPath id="${esc(id)}"><rect x="${f(ix)}" y="${f(iy)}" width="${f(iw)}" height="${f(ih)}" rx="2"/></clipPath>`
-        + `<image data-fw-image="" href="${im.href}" x="${f(ix)}" y="${f(iy)}" width="${f(iw)}" height="${f(ih)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${esc(id)})"/>`
-        + `<rect x="${f(ix)}" y="${f(iy)}" width="${f(iw)}" height="${f(ih)}" rx="2" fill="none" stroke="#FFFFFF" stroke-width="0.8"/>`
-        + `<rect x="${f(ix - 0.5)}" y="${f(iy - 0.5)}" width="${f(iw + 1)}" height="${f(ih + 1)}" rx="2.4" fill="none" stroke="${T.stroke}" stroke-width="0.6"/>`;
-    };
-    if (n._img.length === 1) {
-      const k = (n.count || 1) - 1, iw = pic.w - k * VIS.deck, ih = pic.h - k * VIS.deck;
-      for (let i = k; i >= 0; i--) out += img(n._img[0], x + i * VIS.deck, y + (k - i) * VIS.deck, iw, ih, i);
-    } else {
-      n._img.forEach((im, i) => {
-        const ih = VIS.stackH, iw = Math.max(26, Math.min(VIS.imageMaxW, ih * (im.w / im.h)));
-        out += img(im, x + (pic.w - iw) / 2, y + i * (ih + VIS.stackGap), iw, ih, i);
-      });
-    }
-    return out;
-  }
-  if (n.draw) {
-    const [dw, dh] = DRAWINGS[n.draw], k = Math.round((pic.w - dw) / VIS.deck);
-    for (let i = k; i >= 0; i--) out += drawing(n.draw, x + i * VIS.deck, y + (k - i) * VIS.deck, dw, dh, T, n.id + i, n.count);
-    return `<g data-fw-draw="${n.draw}">${out}</g>`;
-  }
-  if (n.icon) return iconMarkup(n.icon, x + (pic.w - VIS.icon) / 2, y, VIS.icon, T.solid);
-  return '';
 }
 
 function modulePaint(n, T) {
