@@ -8,11 +8,13 @@ import { renderSVG } from './render.mjs';
 import { extractInPage, extractFromLayout, runChecks } from './check.mjs';
 import { launch, findBrowser } from './browser.mjs';
 import { loadImage, creditsFor, slotInfo } from './assets.mjs';
+import { applyPalette } from './theme.mjs';
 
 export async function renderFigure(spec, { outDir = 'out', name = 'figure', png = false, pdf = false, browser = true, baseDir = '.' } = {}) {
   const v = validate(spec);
   if (!v.ir) return { ok: false, stage: 'validate', errors: v.errors, warnings: v.warnings };
   const ir = v.ir;
+  applyPalette(ir.figure.palette);
   const imgErrors = [];
   const slots = [];
   for (const n of ir.nodes) if (n.slot) {

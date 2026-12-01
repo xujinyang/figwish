@@ -59,6 +59,35 @@ function reveal(round, paper) {
   }));
 }
 
+// Comparison wall: per paper, the original and every round's figures side by side (oldest round first).
+function wall() {
+  const rounds = listRounds().filter((r) => r.kind === 'generate').reverse();
+  const byPaper = new Map();
+  for (const r of rounds) {
+    const meta = readJSON(P.round(r.round, 'round.json'));
+    const { reviews, notes } = loadReviews(r.round);
+    for (const id of meta.papers) {
+      const cands = roundCandidates(r.round, id);
+      if (!cands.length) continue;
+      if (!byPaper.has(id)) {
+        const paper = readJSON(join(P.corpus(safeId(id)), 'paper.json'));
+        if (!paper || paper.rejected) continue;
+        byPaper.set(id, { id, title: paper.title, original: fileUrl(join(P.corpus(safeId(id)), paper.figure.file)), rows: [] });
+      }
+      const avg = (a) => (a.length ? +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : null);
+      byPaper.get(id).rows.push({ round: r.round, engine: meta.engine, cells: cands.sort().map((c) => {
+        const rs = reviews.filter((x) => x.paper === id && x.candidate === c && x.scores?.overall);
+        const usable = notes.filter((n) => n.kind === 'usable' && n.paper === id && n.candidate === c).pop();
+        const v = P.round(r.round, safeId(id), c, 'view.png');
+        return { candidate: c, img: fileUrl(v) + `?v=${statSync(v).mtimeMs | 0}`, ai: avg(rs.filter((x) => x.reviewerType === 'ai').map((x) => x.scores.overall)),
+          human: avg(rs.filter((x) => x.reviewerType === 'human').map((x) => x.scores.overall)), usable: usable ? usable.value : null,
+          vsOriginal: rs.filter((x) => x.reviewerType === 'ai').map((x) => x.vsOriginal).filter(Boolean)[0] || null };
+      }) });
+    }
+  }
+  return [...byPaper.values()];
+}
+
 export function startReviewServer({ port = 7788 } = {}) {
   const page = readFileSync(join(ROOT, 'lab', 'review', 'index.html'), 'utf8');
   const server = createServer(async (req, res) => {
@@ -71,6 +100,13 @@ export function startReviewServer({ port = 7788 } = {}) {
         if (!abs.startsWith(LAB + sep) || !existsSync(abs)) { res.writeHead(404); return res.end(); }
         res.writeHead(200, { 'content-type': MIME[extname(abs).toLowerCase()] || 'application/octet-stream', 'cache-control': 'max-age=3600' });
         return createReadStream(abs).pipe(res);
+      }
+      if (u.pathname === '/wall') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(readFileSync(join(ROOT, 'lab', 'review', 'wall.html'), 'utf8')); }
+      if (u.pathname === '/api/wall') return json(res, wall());
+      if (req.method === 'POST' && u.pathname === '/api/usable') {
+        const b = await body(req);
+        addNote({ kind: 'usable', round: b.round, paper: b.paper, candidate: b.candidate, value: b.value === null ? null : !!b.value, reviewer: `human:${String(b.reviewer || 'anon').slice(0, 40)}` });
+        return json(res, { ok: true });
       }
       if (u.pathname === '/api/meta') return json(res, { dims: DIMS, tags: TAGS, vsOriginal: VS_ORIGINAL, lab: LAB, rounds: listRounds() });
       if (parts[0] === 'api' && parts[1] === 'round' && parts[2]) {

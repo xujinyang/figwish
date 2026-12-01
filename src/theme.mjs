@@ -30,6 +30,26 @@ export const TONES = {
 };
 export const TONE_ORDER = ['blue', 'orange', 'green', 'purple', 'teal', 'red', 'gray'];
 
+// ---------- palettes (figure.palette). Tones are derived from one solid colour each.
+const mixHex = (a, b, t) => { const p = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('').toUpperCase(); };
+const toneFrom = (solid) => ({ fill: mixHex(solid, '#FFFFFF', 0.9), soft: mixHex(solid, '#FFFFFF', 0.76), stroke: mixHex(solid, '#FFFFFF', 0.4), ink: mixHex(solid, '#000000', 0.38), solid });
+const BASE = JSON.parse(JSON.stringify(TONES));
+export const PANEL = { fill: '#FBFBFC', stroke: '#D3D7DD', width: 1, module: 'fill', frozen: '#F3F4F6' };
+export const PALETTES = {
+  pastel: { tones: BASE, panel: { fill: '#FBFBFC', stroke: '#D3D7DD', width: 1, module: 'fill', frozen: '#F3F4F6' } },
+  paper: { tones: Object.fromEntries(Object.entries({ blue: '#2C5F9E', green: '#2E7D4F', orange: '#C46A1B', purple: '#6A4BA8', red: '#B23A3A', teal: '#1F7F86', gray: '#5D6670' }).map(([k, v]) => [k, toneFrom(v)])),
+    panel: { fill: '#FFFFFF', stroke: '#C3C9D1', width: 1, module: 'outline', frozen: '#F4F5F7' } },
+  duo: { tones: Object.fromEntries(Object.entries({ blue: '#2F6FB0', teal: '#3C8DBC', green: '#4F7DB5', purple: '#5A6FAE', orange: '#E07B39', red: '#D0553F', gray: '#66707C' }).map(([k, v]) => [k, toneFrom(v)])),
+    panel: { fill: '#F7F9FC', stroke: '#D5DEEA', width: 1, module: 'fill', frozen: '#EEF1F5' } },
+  nature: { tones: Object.fromEntries(Object.entries({ blue: '#3C5488', red: '#E64B35', teal: '#00A087', green: '#4DAF7C', orange: '#F39B7F', purple: '#8491B4', gray: '#7E6148' }).map(([k, v]) => [k, toneFrom(v)])),
+    panel: { fill: '#FFFFFF', stroke: '#D9D4CC', width: 1, module: 'fill', frozen: '#F3F1EE' } },
+};
+export function applyPalette(name = 'pastel') {
+  const P = PALETTES[name] || PALETTES.pastel;
+  for (const k of Object.keys(TONES)) Object.assign(TONES[k], P.tones[k]);
+  Object.assign(PANEL, P.panel);
+}
+
 export const INK = { text: '#1D2127', muted: '#5B636E', line: '#3D434B', faint: '#9AA1AA', white: '#FFFFFF' };
 
 export const SPACE = {

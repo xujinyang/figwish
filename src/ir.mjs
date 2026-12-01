@@ -34,7 +34,7 @@ export function wordCount(s) {
 
 const KEYS = {
   root: ['$schema', 'brief', 'skeleton', 'figure', 'groups', 'nodes', 'edges', 'notes', 'caption'],
-  figure: ['width', 'direction', 'title', 'lang', 'numbered'],
+  figure: ['width', 'direction', 'title', 'lang', 'numbered', 'palette'],
   group: ['id', 'label', 'tone', 'parent', 'direction', 'style'],
   node: ['id', 'label', 'sub', 'kind', 'group', 'state', 'tone', 'op', 'tokens', 'emphasis', 'glyph', 'details', 'icon', 'image', 'draw', 'shape', 'count', 'slot', 'prompt', 'marks', 'size', 'arrange'],
   edge: ['from', 'to', 'kind', 'label'],
@@ -98,6 +98,7 @@ export function validate(input) {
   ir.figure.title = typeof fig.title === 'string' ? fig.title : null;
   ir.figure.lang = fig.lang || 'en';
   ir.figure.numbered = fig.numbered === undefined ? null : !!fig.numbered;
+  ir.figure.palette = enumCheck(fig.palette, ['pastel', 'paper', 'duo', 'nature'], '$.figure.palette', process.env.FIGWISH_PALETTE || 'pastel');
   ir.caption = typeof input.caption === 'string' ? input.caption.trim() : '';
 
   const groupIds = new Set();

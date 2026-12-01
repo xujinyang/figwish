@@ -1,7 +1,7 @@
 // Render positioned geometry to a single, self-contained, editable SVG.
 // Every mark carries data-fw-* attributes so the checker (and later the PPTX/draw.io exporters)
 // can recover semantics from the drawing itself.
-import { FONT, TONES, INK, SPACE, EDGE_STYLES, CARD, VIS } from './theme.mjs';
+import { FONT, TONES, INK, SPACE, EDGE_STYLES, CARD, VIS, PANEL } from './theme.mjs';
 import { drawing, DRAWINGS } from './draw.mjs';
 import { iconMarkup } from './assets.mjs';
 import { frameless, pictureMarkup } from './picture.mjs';
@@ -64,9 +64,9 @@ function linkGlyph(x, y, c) {
 function modulePaint(n, T) {
   const frozen = n.state === 'frozen';
   return {
-    fill: n.emphasis ? T.soft : frozen ? '#F3F4F6' : T.fill,
-    stroke: n.emphasis ? T.solid : frozen ? TONES.gray.stroke : T.stroke,
-    width: n.emphasis ? 1.4 : 1,
+    fill: n.emphasis ? T.soft : frozen ? PANEL.frozen : PANEL.module === 'outline' ? '#FFFFFF' : T.fill,
+    stroke: n.emphasis ? T.solid : frozen ? TONES.gray.stroke : PANEL.module === 'outline' ? T.solid : T.stroke,
+    width: n.emphasis ? 1.5 : PANEL.module === 'outline' ? 1.2 : 1,
   };
 }
 
@@ -170,9 +170,8 @@ function renderNode(n) {
       break;
     default: {
       const frozen = n.state === 'frozen';
-      const fill = n.emphasis ? T.soft : frozen ? '#F3F4F6' : T.fill;
-      const stroke = n.emphasis ? T.solid : frozen ? TONES.gray.stroke : T.stroke;
-      shape = box(`rx="${SPACE.radius}" fill="${fill}" stroke="${stroke}" stroke-width="${n.emphasis ? 1.4 : 1}"`);
+      const P = modulePaint(n, T), fill = P.fill, stroke = P.stroke;
+      shape = box(`rx="${SPACE.radius}" fill="${fill}" stroke="${stroke}" stroke-width="${P.width}"`);
       const badgeShift = n.state ? -5 : 0;
       text = textBlock(cx + badgeShift, y + (h - textH) / 2, [...rows, ...sub], `node:${n.id}`);
       if (n.state === 'frozen') badge = snowflake(x + w - 9, y + 9, TONES.blue.solid);
@@ -204,7 +203,7 @@ function renderGroup(g) {
   let rect;
   if (g.style === 'dashed') rect = `<rect data-fw-box="" x="${f(g.x)}" y="${f(g.y)}" width="${f(g.w)}" height="${f(g.h)}" rx="${rx}" fill="none" stroke="${T.stroke}" stroke-width="1" stroke-dasharray="4 3"/>`;
   else if (g.style === 'plain') rect = `<rect data-fw-box="" x="${f(g.x)}" y="${f(g.y)}" width="${f(g.w)}" height="${f(g.h)}" fill="none" stroke="none"/>`;
-  else rect = `<rect data-fw-box="" x="${f(g.x)}" y="${f(g.y)}" width="${f(g.w)}" height="${f(g.h)}" rx="${rx}" fill="${g.depth === 0 ? '#FBFBFC' : 'none'}" stroke="${g.depth === 0 ? '#D3D7DD' : T.stroke}" stroke-width="${g.depth === 0 ? 1 : 0.9}"${g.depth > 0 ? ' stroke-dasharray="4 2.5"' : ''}/>`;
+  else rect = `<rect data-fw-box="" x="${f(g.x)}" y="${f(g.y)}" width="${f(g.w)}" height="${f(g.h)}" rx="${rx}" fill="${g.depth === 0 ? PANEL.fill : 'none'}" stroke="${g.depth === 0 ? PANEL.stroke : T.stroke}" stroke-width="${g.depth === 0 ? PANEL.width : 0.9}"${g.depth > 0 ? ' stroke-dasharray="4 2.5"' : ''}/>`;
   const label = g.label ? `<text data-fw-text="group:${esc(g.id)}" x="${f(g.x + SPACE.groupPad)}" y="${f(g.y + SPACE.groupTitle / 2 + 4)}" font-size="${g.depth === 0 ? FONT.group : FONT.group - 1.5}" font-weight="600" fill="${T.ink}" dominant-baseline="central">${g.num ? `<tspan font-weight="700">${g.num}</tspan>${esc(g.label.slice(String(g.num).length))}` : esc(g.label)}</text>` : '';
   return `<g data-fw="group" data-id="${esc(g.id)}">${rect}${label}</g>`;
 }

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>figwish 对比墙</title>
+<style>
+  :root { --bg:#F6F7F9; --card:#FFFFFF; --ink:#1D2127; --muted:#5B636E; --line:#E3E6EA; --accent:#2F6FD1; --good:#2E8B57; --bad:#C94C4C; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:#fff; border-bottom:1px solid var(--line); padding:10px 16px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:16px; margin:0; }
+  header .hint { color:var(--muted); font-size:13px; }
+  header a { color:var(--accent); text-decoration:none; font-size:13px; }
+  main { padding:12px 16px 40px; }
+  .paper { background:var(--card); border:1px solid var(--line); border-radius:10px; margin:0 0 18px; overflow:hidden; }
+  .paper h2 { font-size:14px; margin:0; padding:10px 14px; border-bottom:1px solid var(--line); background:#FBFBFC; }
+  .paper h2 small { color:var(--muted); font-weight:400; margin-left:6px; }
+  .grid { display:grid; grid-template-columns: 220px 1fr; }
+  .orig { padding:10px; border-right:1px solid var(--line); background:#FCFCFD; }
+  .orig img { width:100%; border:1px solid var(--line); border-radius:6px; cursor:zoom-in; background:#fff; }
+  .orig .t { font-size:12px; color:var(--muted); margin-bottom:6px; }
+  .rows { overflow-x:auto; }
+  .row { display:flex; gap:10px; padding:10px; border-bottom:1px dashed var(--line); align-items:flex-start; }
+  .row:last-child { border-bottom:0; }
+  .rlabel { flex:0 0 58px; font-weight:600; font-size:13px; padding-top:4px; }
+  .rlabel small { display:block; font-weight:400; color:var(--muted); font-size:11px; }
+  .cell { flex:0 0 250px; border:1px solid var(--line); border-radius:8px; padding:6px; background:#fff; }
+  .cell img { width:100%; height:150px; object-fit:contain; background:#fff; cursor:zoom-in; display:block; }
+  .meta { display:flex; justify-content:space-between; align-items:center; font-size:12px; margin-top:4px; gap:6px; }
+  .cand { color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .score { font-weight:600; }
+  .vote button { border:1px solid var(--line); background:#fff; border-radius:6px; padding:1px 6px; cursor:pointer; font-size:12px; }
+  .vote button.on.yes { background:var(--good); color:#fff; border-color:var(--good); }
+  .vote button.on.no { background:var(--bad); color:#fff; border-color:var(--bad); }
+  .lb { position:fixed; inset:0; background:rgba(20,22,26,.86); display:none; z-index:20; padding:16px; gap:12px; }
+  .lb.show { display:flex; flex-direction:column; }
+  .lb .pair { flex:1; display:grid; grid-template-rows:1fr 1fr; gap:10px; min-height:0; }
+  .lb figure { margin:0; background:#fff; border-radius:8px; display:flex; flex-direction:column; min-height:0; padding:6px; }
+  .lb figure img { flex:1; min-height:0; width:100%; object-fit:contain; }
+  .lb figcaption { font-size:12px; color:var(--muted); }
+  .lb .close { align-self:flex-end; color:#fff; cursor:pointer; font-size:14px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } .orig { border-right:0; border-bottom:1px solid var(--line); } .cell { flex-basis:200px; } }
+  @media (min-width: 1300px) { .lb .pair { grid-template-rows:none; grid-template-columns:1fr 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>对比墙</h1>
+  <span class="hint">每篇论文：左边是作者原图，右边每行是一轮（从旧到新）。点图放大，和原图并排看；觉得“能直接用”就点 ✓，不能用点 ✗（可选）。</span>
+  <a href="/">← 评审台</a>
+</header>
+<main id="main">加载中…</main>
+<div class="lb" id="lb"><span class="close" id="lbx">关闭 ✕</span><div class="pair"><figure><img id="lbo"><figcaption>作者原图</figcaption></figure><figure><img id="lbc"><figcaption id="lbcap"></figcaption></figure></div></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let reviewer = 'anon';
+try { reviewer = localStorage.getItem('fw-reviewer') || 'anon'; } catch {}
+const tag = { worse: '不如原图', close: '接近原图', better: '不比原图差' };
+async function load() {
+  const data = await (await fetch('/api/wall')).json();
+  if (!data.length) { $('#main').textContent = '还没有任何轮次的图。'; return; }
+  $('#main').innerHTML = data.map((p) => `
+    <section class="paper"><h2>${esc(p.title)}<small>${esc(p.id)}</small></h2>
+      <div class="grid">
+        <div class="orig"><div class="t">原图</div><img src="${p.original}" data-orig="${p.original}" data-img="${p.original}" data-cap="作者原图" loading="lazy"></div>
+        <div class="rows">${p.rows.map((r) => `
+          <div class="row"><div class="rlabel">${esc(r.round)}<small>${esc(r.engine || '')}</small></div>
+            ${r.cells.map((c) => `
+              <div class="cell"><img src="${c.img}" loading="lazy" data-orig="${p.original}" data-img="${c.img}" data-cap="${esc(r.round)} · ${esc(c.candidate)}${c.ai != null ? ' · AI ' + c.ai : ''}">
+                <div class="meta"><span class="cand" title="${esc(c.candidate)}">${esc(c.candidate)}</span>
+                  <span class="score">${c.ai != null ? 'AI ' + c.ai : ''}${c.human != null ? ' · 人 ' + c.human : ''}</span>
+                  <span class="vote" data-r="${esc(r.round)}" data-p="${esc(p.id)}" data-c="${esc(c.candidate)}">
+                    <button class="yes ${c.usable === true ? 'on' : ''}" title="能直接用">✓</button><button class="no ${c.usable === false ? 'on' : ''}" title="不能用">✗</button></span></div>
+                ${c.vsOriginal ? `<div class="meta"><span class="cand">${tag[c.vsOriginal] || ''}</span></div>` : ''}
+              </div>`).join('')}
+          </div>`).join('')}
+        </div>
+      </div>
+    </section>`).join('');
+}
+document.addEventListener('click', async (e) => {
+  const img = e.target.closest('img[data-img]');
+  if (img) { $('#lbo').src = img.dataset.orig; $('#lbc').src = img.dataset.img; $('#lbcap').textContent = img.dataset.cap; $('#lb').classList.add('show'); return; }
+  const b = e.target.closest('.vote button');
+  if (b) {
+    const v = b.parentElement, yes = b.classList.contains('yes'), was = b.classList.contains('on');
+    v.querySelectorAll('button').forEach((x) => x.classList.remove('on'));
+    if (!was) b.classList.add('on');
+    await fetch('/api/usable', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ round: v.dataset.r, paper: v.dataset.p, candidate: v.dataset.c, value: was ? null : yes, reviewer }) });
+  }
+});
+$('#lbx').onclick = () => $('#lb').classList.remove('show');
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#lb').classList.remove('show'); });
+load().catch((e) => { $('#main').textContent = '加载失败：' + e.message; });
+</script>
+</body>
+</html>
