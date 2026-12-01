@@ -42,8 +42,10 @@ export function spineLayout({ ids, E, size, outEdges, inEdges, labelDims, titleW
   }
   let end = null, endScore = -1;
   for (const v of ids) { const s = best.get(v) + (crossOut.has(v) ? 0.6 : 0) + (succ.get(v).length ? 0 : 0.05); if (s > endScore) { endScore = s; end = v; } }
-  const spine = [];
+  let spine = [];
   for (let v = end; v; v = from.get(v)) spine.unshift(v);
+  const column = !E.length && ids.length >= 2;
+  if (column) spine = [ids[0]];
   const onSpine = new Set(spine);
 
   // satellites: anchor = nearest spine node through stage edges; above if upstream of it, else below
@@ -64,7 +66,15 @@ export function spineLayout({ ids, E, size, outEdges, inEdges, labelDims, titleW
       queue.push({ id: to, ...s });
     }
   }
-  for (const id of ids) if (!visited.has(id)) sat.set(id, { anchor: spine[Math.min(spine.length - 1, Math.max(0, spine.findIndex((s) => idx[s] > idx[id]) - 1))] || spine[0], side: 'bottom', depth: 1, parent: null });
+  const pos = new Map();
+  if (column) {
+    // parallel items: one centred column, arrow line through the middle item
+    let y = 0;
+    const tot = ids.reduce((a, id) => a + SZ(id).h, 0) + V_GAP * 0.6 * (ids.length - 1);
+    const W = Math.max(...ids.map((id) => SZ(id).w));
+    for (const id of ids) { const m = SZ(id); pos.set(id, { x: (W - m.w) / 2, y: y - tot / 2, w: m.w, h: m.h, axis: m._axis }); y += m.h + V_GAP * 0.6; }
+  }
+  for (const id of ids) if (!column && !visited.has(id)) sat.set(id, { anchor: spine[Math.min(spine.length - 1, Math.max(0, spine.findIndex((s) => idx[s] > idx[id]) - 1))] || spine[0], side: 'bottom', depth: 1, parent: null });
 
   // rows of satellites per (anchor, side, depth)
   const rows = new Map();
@@ -74,11 +84,10 @@ export function spineLayout({ ids, E, size, outEdges, inEdges, labelDims, titleW
   const rowH = (r) => Math.max(...r.map((id) => SZ(id).h));
 
   // columns along the spine
-  const pos = new Map();
   const colW = spine.map((s) => Math.max(SZ(s).w, ...[...rows.entries()].filter(([k]) => k.startsWith(s + '|')).map(([, r]) => rowW(r))));
   const spineEdge = (a, b) => E.find((e) => e.from === a && e.to === b) || E.find((e) => e.from === b && e.to === a);
   let x = 0;
-  spine.forEach((s, j) => {
+  (column ? [] : spine).forEach((s, j) => {
     if (j > 0) { const e = spineEdge(spine[j - 1], s), ld = e && e.label ? labelDims(e) : null; x += Math.max(H_GAP, ld ? ld.w + 10 : 0); }
     const n = SZ(s);
     pos.set(s, { x: x + (colW[j] - n.w) / 2, y: -n._axis, w: n.w, h: n.h, axis: n._axis });

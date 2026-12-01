@@ -157,7 +157,7 @@ figwish asset find "aerial photo of damaged buildings" -o assets --n 4
 | `figure.width` | `single` / `double` / `slide` | 目标版面，决定字号检查 |
 | `figure.direction` | `right`（推荐）/ `down` | 整体数据流方向。通栏方法图几乎总是 `right` |
 | `figure.numbered` | `true` / `false` | 阶段标题前加编号；默认两个以上阶段时自动编号 |
-| `groups[].direction` | `right` / `down` | 组内方向。阶段内并列的几样东西用 `down` 竖排 |
+| `groups[].direction` | `right` / `down` | 一般不用写。figwish 会把每个阶段排成“主干 + 卫星”：阶段里最长的一条链放在同一水平线上，侧边输入放在上方，侧边输出放在下方；互不相连的并列项自动竖排成一列。写 `down` 表示“版面放不下时允许这个阶段竖排” |
 | `groups[].style` | `panel` / `dashed` / `plain` | 虚线框适合"仅训练时"或"可选模块"（不参与编号） |
 | `groups[].parent` | 分组 id | 嵌套分组，例如"第 k 步" |
 | `groups[].tone` | `blue orange green purple teal red gray` | 每个阶段一种色调 |
@@ -180,7 +180,7 @@ figwish asset find "aerial photo of damaged buildings" -o assets --n 4
 
 `details` 和 `glyph` 是旧字段，仍能渲染但不推荐（会把节点变成文字表格）。
 
-书写顺序影响排版：**按数据流顺序写 nodes 和 edges**，主干在前，训练专用、反馈放最后。
+书写顺序影响排版：**按数据流顺序写 nodes 和 edges**，主干在前，训练专用、反馈放最后。每个阶段里要有一条清楚的主链（A → B → C），主链会被拉成一条直线；相邻阶段的主链首尾相连时，跨阶段的箭头也是直的。
 
 ## 5. 渲染、读报告、改意图（循环）
 

@@ -6,7 +6,7 @@
 //      feedback edges (grad, cycles) run in lanes outside the figure.
 // The agent never supplies coordinates.
 import ELK from 'elkjs/lib/elk.bundled.js';
-import { FONT, SPACE, TONE_ORDER, ROUTE, CARD, VIS } from './theme.mjs';
+import { FONT, SPACE, TONE_ORDER, ROUTE, CARD, VIS, PAGE } from './theme.mjs';
 import { pictureSize, frameless } from './picture.mjs';
 import { spineLayout } from './spine.mjs';
 const useSpine = process.env.FIGWISH_LAYOUT !== 'elk';
@@ -162,7 +162,7 @@ export async function layout(ir, page) {
   }
 
   // ---------- inner layouts (coordinates local to the unit)
-  const units = {};
+  const units = {}, spineAlt = {};
   for (const u of unitIds) {
     if (u.startsWith('n:')) {
       const id = u.slice(2), s = size.get(id);
@@ -173,11 +173,12 @@ export async function layout(ir, page) {
     // Stages that flow left to right with no nested groups use the spine layout (see spine.mjs).
     const stageIds = ir.nodes.filter((n) => n.group === gid).map((n) => n.id);
     const nested = ir.groups.some((x) => x.parent === gid);
-    if (useSpine && R && !nested && (g.direction || ir.figure.direction) === 'right' && stageIds.length >= 2 && stageIds.length <= 14) {
+    if (useSpine && R && !nested && stageIds.length >= 2 && stageIds.length <= 14) {
       const sl = spineLayout({ ids: stageIds, E: inner.get(u), size, outEdges: cross.filter((e) => unitOf(e.from) === u), inEdges: cross.filter((e) => unitOf(e.to) === u),
         labelDims, titleW: groupLabelW(gid), hasTitle: !!g.label });
-      units[u] = { id: u, nodes: sl.nodes, groups: [{ id: gid, ...sl.box }], edges: sl.edges, box: sl.box, exits: sl.exits, entries: sl.entries, axisY: 0 };
-      continue;
+      const unitSpine = { id: u, nodes: sl.nodes, groups: [{ id: gid, ...sl.box }], edges: sl.edges, box: sl.box, exits: sl.exits, entries: sl.entries, axisY: 0 };
+      if ((g.direction || ir.figure.direction) !== 'down') { units[u] = unitSpine; continue; }
+      spineAlt[u] = unitSpine;   // the agent asked for a vertical stage: keep both, decide by page width below
     }
     const pad = SPACE.groupPad, padTop = g.label ? SPACE.groupTitle + 6 : pad;
     const dirOf = (gg) => ((gg.direction || ir.figure.direction) === 'down' ? 'DOWN' : 'RIGHT');
@@ -264,6 +265,21 @@ export async function layout(ir, page) {
       }
     }
     units[u] = { id: u, nodes, groups, edges, box, exits, entries };
+  }
+
+  // Fit to the page: prefer horizontal spines (wide strip, short arrows), but switch vertical-by-request
+  // stages back to their vertical layout, biggest saving first, while the figure is too wide to keep text >= 6pt.
+  {
+    const budget = (typeof ir.figure.width === 'number' ? ir.figure.width : PAGE[ir.figure.width] || PAGE.double) / ((PAGE.minFontPt / 0.75) / FONT.sub);
+    const elkAlt = {};
+    for (const u of Object.keys(spineAlt)) { elkAlt[u] = units[u]; units[u] = spineAlt[u]; }
+    const totalW = () => unitIds.reduce((a, u) => a + units[u].box.w, 0) + GAP_BASE * (unitIds.length - 1);
+    while (totalW() > budget) {
+      let best = null, gain = 0;
+      for (const u of Object.keys(spineAlt)) if (units[u] === spineAlt[u] && spineAlt[u].box.w - elkAlt[u].box.w > gain) { gain = spineAlt[u].box.w - elkAlt[u].box.w; best = u; }
+      if (!best) break;
+      units[best] = elkAlt[best];
+    }
   }
 
   // ---------- macro placement (main axis = x when R)
